@@ -1,0 +1,41 @@
+# Railway ignore file - exclude these from deployment
+
+# Development
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Tests
+test/
+*.spec.ts
+*.test.ts
+coverage/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Docs
+README.md
+docs/
+
+# Source TypeScript (we only need compiled JS in dist/)
+# Note: prisma/ folder is needed for migrations
+# src/
+
+# Local env
+.env.local
+.env.development
