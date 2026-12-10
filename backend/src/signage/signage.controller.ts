@@ -1,8 +1,10 @@
 import { Controller, Get, Post, Param, Body } from '@nestjs/common';
 import { SignageService } from './signage.service';
 import { SignageGateway } from '../websocket/signage.gateway';
+import { Public } from '../auth/decorators/public.decorator';
 
 @Controller('api/signage')
+@Public() // Legacy signage endpoints - no auth required
 export class SignageController {
   constructor(
     private signageService: SignageService,

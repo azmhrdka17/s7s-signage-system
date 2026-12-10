@@ -1,17 +1,58 @@
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
-  // Enable CORS untuk akses dari laptop lain
+
+  const expressApp = app.getHttpAdapter().getInstance();
+  if (process.env.TRUST_PROXY === 'true') {
+    expressApp.set('trust proxy', 1);
+  }
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+
+  app.useGlobalFilters(new GlobalExceptionFilter());
+
+  const corsOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: '*', // Izinkan semua origin (untuk development/LAN)
+    origin: corsOrigins.length > 0 ? corsOrigins : true,
     credentials: true,
   });
 
-  // Listen di 0.0.0.0 agar bisa diakses dari network lain
-  await app.listen(3001, '0.0.0.0');
-  console.log('🚀 Backend server running on http://0.0.0.0:3001');
+  if (process.env.SWAGGER_ENABLED !== 'false') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('S7S Digital Signage CMS API')
+      .setDescription('Multi-tenant Digital Signage CMS, Queue & Player REST API')
+      .setVersion('2.0.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
+
+  const port = Number(process.env.PORT) || 3001;
+  await app.listen(port, '0.0.0.0');
+  console.log(`Backend server running on http://0.0.0.0:${port}`);
 }
 bootstrap();

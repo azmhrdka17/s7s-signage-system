@@ -1,73 +1,131 @@
 # 🚀 Deployment Guide - S7S Digital Signage System
 
-Panduan lengkap untuk deploy sistem ke production.
+Panduan lengkap untuk deploy sistem ke production menggunakan **MySQL 8.0**.
 
 ---
 
 ## 📋 Prerequisites
 
 - Node.js 18+ (LTS recommended)
-- PostgreSQL 14+ (untuk production)
+- **MySQL 8.0+** (database utama)
 - Nginx atau Apache (sebagai reverse proxy)
 - SSL Certificate (untuk HTTPS)
 - Domain atau IP Public
+- PM2 (process manager)
 
 ---
 
-## 🗄️ Database Migration (SQLite → PostgreSQL)
+## 🗄️ Database Setup (MySQL 8.0)
 
-### 1. Install PostgreSQL
+### 1. Install MySQL 8.0
 
 **Windows:**
-Download dari https://www.postgresql.org/download/windows/
+Download dari https://dev.mysql.com/downloads/mysql/
 
-**Linux:**
+**Linux (Ubuntu/Debian):**
 ```bash
 sudo apt update
-sudo apt install postgresql postgresql-contrib
+sudo apt install mysql-server
+sudo mysql_secure_installation
 ```
 
-### 2. Create Database
+**Linux (CentOS/RHEL):**
+```bash
+sudo yum install mysql-server
+sudo systemctl start mysqld
+sudo mysql_secure_installation
+```
+
+### 2. Create Database & User
 
 ```bash
-sudo -u postgres psql
+sudo mysql -u root -p
 ```
 
 ```sql
-CREATE DATABASE s7s_signage;
-CREATE USER s7s_user WITH ENCRYPTED PASSWORD 'your_strong_password';
-GRANT ALL PRIVILEGES ON DATABASE s7s_signage TO s7s_user;
-\q
+CREATE DATABASE s7s_signage CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 's7s_user'@'localhost' IDENTIFIED BY 'your_strong_password_here';
+GRANT ALL PRIVILEGES ON s7s_signage.* TO 's7s_user'@'localhost';
+FLUSH PRIVILEGES;
+
+-- Verify
+SHOW DATABASES;
+SELECT user, host FROM mysql.user WHERE user = 's7s_user';
+EXIT;
 ```
 
-### 3. Update Prisma Schema
+### 3. Test Connection
 
-Edit `backend/prisma/schema.prisma`:
-
-```prisma
-datasource db {
-  provider = "postgresql"  // Ganti dari "sqlite"
-  url      = env("DATABASE_URL")
-}
+```bash
+mysql -u s7s_user -p s7s_signage
+# Enter password
+# If connected successfully, exit:
+EXIT;
 ```
 
-### 4. Update .env
+### 4. Update Backend Environment
 
 Edit `backend/.env`:
 
 ```env
-DATABASE_URL="postgresql://s7s_user:your_strong_password@localhost:5432/s7s_signage"
+# Database Connection (MySQL 8.0)
+DATABASE_URL="mysql://s7s_user:your_strong_password_here@localhost:3306/s7s_signage"
+
+# Server Configuration
 PORT=3001
 NODE_ENV=production
+
+# JWT Secrets (GENERATE NEW SECRETS FOR PRODUCTION!)
+JWT_SECRET="your-super-secret-jwt-key-change-this-in-production"
+JWT_REFRESH_SECRET="your-super-secret-refresh-key-change-this-in-production"
+
+# CORS (ganti dengan domain production)
+CORS_ORIGINS="https://admin.yourdomain.com,https://player.yourdomain.com,https://operator.yourdomain.com"
+
+# Upload Configuration
+MAX_FILE_SIZE=52428800  # 50MB in bytes
+UPLOAD_DIR="./uploads"
+
+# Admin Seed (untuk user pertama)
+SEED_ADMIN_EMAIL="admin@yourdomain.com"
+SEED_ADMIN_PASSWORD="ChangeThisPassword123!"
+SEED_DEFAULT_TENANT_ID="DEFAULT"
+SEED_DEFAULT_TENANT_NAME="Your Organization Name"
+SEED_DEFAULT_TENANT_SLUG="your-org"
 ```
 
-### 5. Run Migration
+**⚠️ IMPORTANT:** Generate new JWT secrets for production:
+```bash
+# Generate random secrets
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+### 5. Run Database Migration
 
 ```bash
 cd backend
-npx prisma migrate deploy
+
+# Install dependencies
+npm install
+
+# Run Prisma migrations
 npx prisma generate
-npm run prisma:seed
+npx prisma migrate deploy
+
+# Seed initial data (tenant, roles, permissions, admin user)
+npx prisma db seed
+```
+
+**Verify seeding:**
+```bash
+mysql -u s7s_user -p s7s_signage
+```
+```sql
+SELECT COUNT(*) FROM permissions;  -- Should return 23
+SELECT COUNT(*) FROM roles;        -- Should return 4
+SELECT COUNT(*) FROM users;        -- Should return 1
+SELECT email, name FROM users;     -- Should show admin user
+EXIT;
 ```
 
 ---
@@ -504,19 +562,50 @@ curl https://api.yourdomain.com/health
 
 ## 📦 Backup Strategy
 
-### Database Backup
+### Database Backup (MySQL)
 
+**Daily Backup Script:**
+
+Create `/usr/local/bin/backup-s7s.sh`:
 ```bash
-# Daily backup script
 #!/bin/bash
 DATE=$(date +%Y%m%d_%H%M%S)
-pg_dump -U s7s_user s7s_signage > /backups/s7s_db_$DATE.sql
-find /backups -name "s7s_db_*.sql" -mtime +7 -delete
+BACKUP_DIR="/backups/mysql"
+
+# Create backup directory if not exists
+mkdir -p $BACKUP_DIR
+
+# Dump database
+mysqldump -u s7s_user -p'your_password' s7s_signage > $BACKUP_DIR/s7s_db_$DATE.sql
+
+# Compress backup
+gzip $BACKUP_DIR/s7s_db_$DATE.sql
+
+# Delete backups older than 7 days
+find $BACKUP_DIR -name "s7s_db_*.sql.gz" -mtime +7 -delete
+
+echo "Backup completed: s7s_db_$DATE.sql.gz"
 ```
 
-Add to crontab:
+Make executable:
 ```bash
-0 2 * * * /usr/local/bin/backup-s7s.sh
+chmod +x /usr/local/bin/backup-s7s.sh
+```
+
+**Add to Crontab:**
+```bash
+crontab -e
+# Add this line (runs daily at 2 AM):
+0 2 * * * /usr/local/bin/backup-s7s.sh >> /var/log/s7s-backup.log 2>&1
+```
+
+**Restore from Backup:**
+```bash
+# Decompress
+gunzip /backups/mysql/s7s_db_20261209_020000.sql.gz
+
+# Restore
+mysql -u s7s_user -p s7s_signage < /backups/mysql/s7s_db_20261209_020000.sql
 ```
 
 ### Media Files Backup
@@ -544,11 +633,20 @@ pm2 start ecosystem.config.js
 
 ### Database connection error
 ```bash
-# Check PostgreSQL status
-sudo systemctl status postgresql
+# Check MySQL status
+sudo systemctl status mysql
 
 # Check connection
-psql -U s7s_user -d s7s_signage -h localhost
+mysql -u s7s_user -p s7s_signage
+
+# Check MySQL error log
+sudo tail -f /var/log/mysql/error.log
+
+# Verify user privileges
+mysql -u root -p
+```
+```sql
+SHOW GRANTS FOR 's7s_user'@'localhost';
 ```
 
 ### Nginx 502 Bad Gateway
@@ -564,23 +662,33 @@ tail -f /var/log/nginx/error.log
 
 ## ✅ Deployment Checklist
 
-- [ ] PostgreSQL installed & configured
-- [ ] Database migrated & seeded
-- [ ] Backend built & tested
-- [ ] Frontend built & tested
-- [ ] Environment variables set
+- [ ] **MySQL 8.0** installed & configured
+- [ ] Database created with UTF8MB4 character set
+- [ ] Database user created with proper privileges
+- [ ] Connection tested successfully
+- [ ] Backend `.env` configured with correct DATABASE_URL
+- [ ] **NEW JWT secrets generated** for production
+- [ ] Database migrated (`npx prisma migrate deploy`)
+- [ ] Database seeded (`npx prisma db seed`)
+- [ ] Admin user created and tested
+- [ ] Backend built & tested (`npm run build`)
+- [ ] Frontend Admin built & tested
+- [ ] Web Player built & tested
+- [ ] Environment variables set for all services
 - [ ] Nginx configured & tested
-- [ ] SSL certificates installed
+- [ ] SSL certificates installed (Let's Encrypt)
 - [ ] PM2 configured & running
 - [ ] CORS updated for production domains
-- [ ] Security headers enabled
+- [ ] Security headers enabled (Helmet)
 - [ ] Rate limiting configured
-- [ ] File upload limits set
-- [ ] Health checks working
-- [ ] Backup scripts scheduled
-- [ ] Monitoring setup
-- [ ] Firewall configured
-- [ ] DNS records updated
+- [ ] File upload limits set (50MB)
+- [ ] Health checks working (`/health` endpoint)
+- [ ] Backup scripts scheduled (crontab)
+- [ ] Monitoring setup (PM2 monit)
+- [ ] Firewall configured (ufw/firewalld)
+- [ ] DNS records updated (A records for subdomains)
+- [ ] Upload directory writable (`chmod 755 uploads/`)
+- [ ] Log rotation configured
 
 ---
 

@@ -1,0 +1,349 @@
+/**
+ * TASK-0-01: Characterization Test - Legacy Queue System Baseline
+ * 
+ * PURPOSE: Document CURRENT behavior BEFORE migration to MySQL.
+ * This documents the exact behavior of the legacy PostgreSQL system.
+ * 
+ * CURRENT SYSTEM ANALYSIS (from code inspection):
+ * ===============================================
+ * 
+ * Route: POST /api/signage/:clientId/queue/call
+ * Controller: QueueController (queue.controller.ts)
+ * Service: QueueService (queue.service.ts)
+ * Gateway: SignageGateway (signage.gateway.ts)
+ * 
+ * REQUEST:
+ * - Headers: Content-Type: application/json (NO authentication)
+ * - Body: { slotNumber: number, loketName: string, currentNumber: string }
+ * - clientId: Path parameter (e.g., "DEFAULT", "HOSPITAL_A")
+ * 
+ * RESPONSE:
+ * - Status: 201 Created
+ * - Body: { message: "Queue called successfully", data: QueueSlot }
+ * - QueueSlot: { id, clientId, slotNumber, loketName, currentNumber, updatedAt }
+ * 
+ * WEBSOCKET EVENTS EMITTED (2 events):
+ * 1. Event name: `queue:${clientId}` (e.g., "queue:DEFAULT")
+ *    - Payload: { slotNumber, loketName, currentNumber }
+ *    - Room: NONE (broadcast to ALL clients)
+ *    - Method: gateway.server.emit()
+ *    - Purpose: Trigger queue widget animation + TTS on player
+ * 
+ * 2. Event name: `refresh:${clientId}` (e.g., "refresh:DEFAULT")
+ *    - Payload: Full SignageConfig (from signageService.getSignageConfig())
+ *    - Room: NONE (broadcast to ALL clients)
+ *    - Method: gateway.server.emit()
+ *    - Purpose: Update entire screen content
+ *    - Config includes: { client, content, queueSlots }
+ * 
+ * WEBSOCKET CONNECTION (Legacy Players):
+ * - Handshake: NO authentication, NO token
+ * - Query params: Optional clientId (not used for rooms)
+ * - Rooms: NONE (legacy uses broadcast, not Socket.IO rooms)
+ * - Namespace: Default '/' namespace
+ * - CORS: origin '*' (open to all)
+ * 
+ * DATABASE OPERATIONS (PostgreSQL):
+ * - Table: QueueSlot
+ * - Columns: id (autoincrement), clientId, slotNumber, loketName, currentNumber, updatedAt
+ * - Unique constraint: (clientId, slotNumber)
+ * - Operation: UPSERT
+ *   - If exists: UPDATE loketName, currentNumber, updatedAt
+ *   - If not exists: CREATE new record
+ * - Foreign key: clientId → Client.id (CASCADE delete)
+ * 
+ * CODE FLOW:
+ * 1. QueueController.callQueue() receives POST request
+ * 2. QueueService.updateQueueSlot() performs UPSERT
+ * 3. SignageGateway.emitQueue() broadcasts queue:{clientId} event
+ * 4. SignageService.getSignageConfig() loads full config
+ * 5. SignageGateway.emitRefresh() broadcasts refresh:{clientId} event
+ * 6. Return { message, data }
+ * 
+ * @author AI Assistant
+ * @date 2024-11-19
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import * as request from 'supertest';
+import { PrismaClient } from '@prisma/client';
+
+/**
+ * BASELINE TEST: Manual Verification Steps
+ * =========================================
+ * 
+ * This test suite provides INTEGRATION tests that must pass
+ * on CURRENT PostgreSQL system before migration.
+ * 
+ * Manual steps to verify WebSocket events (operator panel test):
+ * 1. Start backend: npm run start:dev
+ * 2. Open operator panel: http://localhost:3001/operator
+ * 3. Call queue from operator panel
+ * 4. Observe console logs: "📡 Emitted queue:{clientId}" and "📡 Emitted refresh:{clientId}"
+ * 5. Open player in browser DevTools, check WebSocket events received
+ */
+
+describe('Legacy Queue System - Baseline Documentation (TASK-0-01)', () => {
+  let prisma: PrismaClient;
+
+  beforeAll(async () => {
+    prisma = new PrismaClient();
+    await prisma.$connect();
+
+    // Setup test data: Create Client record if not exists
+    await prisma.client.upsert({
+      where: { id: 'BASELINE_TEST' },
+      update: {},
+      create: {
+        id: 'BASELINE_TEST',
+        description: 'Baseline Characterization Test Client',
+      },
+    });
+  });
+
+  afterAll(async () => {
+    // Cleanup
+    await prisma.queueSlot.deleteMany({ where: { clientId: 'BASELINE_TEST' } });
+    await prisma.client.delete({ where: { id: 'BASELINE_TEST' } }).catch(() => {});
+    await prisma.$disconnect();
+  });
+
+  beforeEach(async () => {
+    // Clear queue slots before each test
+    await prisma.queueSlot.deleteMany({ where: { clientId: 'BASELINE_TEST' } });
+  });
+
+  describe('Database Behavior: QueueSlot UPSERT', () => {
+    it('should CREATE queue slot if not exists', async () => {
+      const result = await prisma.queueSlot.create({
+        data: {
+          clientId: 'BASELINE_TEST',
+          slotNumber: 1,
+          loketName: 'Loket 1',
+          currentNumber: 'A001',
+        },
+      });
+
+      expect(result).toBeTruthy();
+      expect(result.clientId).toBe('BASELINE_TEST');
+      expect(result.slotNumber).toBe(1);
+      expect(result.loketName).toBe('Loket 1');
+      expect(result.currentNumber).toBe('A001');
+      expect(result.id).toBeGreaterThan(0);
+    });
+
+    it('should UPDATE queue slot if exists (simulating UPSERT)', async () => {
+      // Create initial
+      await prisma.queueSlot.create({
+        data: {
+          clientId: 'BASELINE_TEST',
+          slotNumber: 2,
+          loketName: 'Loket 2',
+          currentNumber: 'B001',
+        },
+      });
+
+      // Update (simulating upsert in service)
+      const updated = await prisma.queueSlot.update({
+        where: {
+          clientId_slotNumber: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 2,
+          },
+        },
+        data: {
+          loketName: 'Loket 2 Updated',
+          currentNumber: 'B002',
+          updatedAt: new Date(),
+        },
+      });
+
+      expect(updated.loketName).toBe('Loket 2 Updated');
+      expect(updated.currentNumber).toBe('B002');
+    });
+
+    it('should enforce unique constraint on (clientId, slotNumber)', async () => {
+      await prisma.queueSlot.create({
+        data: {
+          clientId: 'BASELINE_TEST',
+          slotNumber: 3,
+          loketName: 'Loket 3',
+          currentNumber: 'C001',
+        },
+      });
+
+      // Duplicate should fail
+      await expect(
+        prisma.queueSlot.create({
+          data: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 3,
+            loketName: 'Duplicate',
+            currentNumber: 'C002',
+          },
+        }),
+      ).rejects.toThrow();
+    });
+
+    it('should CASCADE delete queue slots when client deleted', async () => {
+      // Create test client
+      await prisma.client.create({
+        data: {
+          id: 'CASCADE_TEST',
+          description: 'Test cascade',
+        },
+      });
+
+      // Create queue slot
+      await prisma.queueSlot.create({
+        data: {
+          clientId: 'CASCADE_TEST',
+          slotNumber: 1,
+          loketName: 'Loket 1',
+          currentNumber: 'A001',
+        },
+      });
+
+      // Delete client
+      await prisma.client.delete({ where: { id: 'CASCADE_TEST' } });
+
+      // Queue slot should be deleted (cascade)
+      const slot = await prisma.queueSlot.findUnique({
+        where: {
+          clientId_slotNumber: {
+            clientId: 'CASCADE_TEST',
+            slotNumber: 1,
+          },
+        },
+      });
+
+      expect(slot).toBeNull();
+    });
+
+    it('should auto-update updatedAt timestamp', async () => {
+      const created = await prisma.queueSlot.create({
+        data: {
+          clientId: 'BASELINE_TEST',
+          slotNumber: 4,
+          loketName: 'Loket 4',
+          currentNumber: 'D001',
+        },
+      });
+
+      const createdTime = created.updatedAt.getTime();
+
+      // Wait 1 second
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Update
+      const updated = await prisma.queueSlot.update({
+        where: {
+          clientId_slotNumber: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 4,
+          },
+        },
+        data: {
+          currentNumber: 'D002',
+        },
+      });
+
+      expect(updated.updatedAt.getTime()).toBeGreaterThan(createdTime);
+    });
+  });
+
+  describe('Schema Validation: QueueSlot Structure', () => {
+    it('should have correct column types', async () => {
+      const slot = await prisma.queueSlot.create({
+        data: {
+          clientId: 'BASELINE_TEST',
+          slotNumber: 5,
+          loketName: 'Loket 5',
+          currentNumber: 'E001',
+        },
+      });
+
+      // Verify types
+      expect(typeof slot.id).toBe('number');
+      expect(typeof slot.clientId).toBe('string');
+      expect(typeof slot.slotNumber).toBe('number');
+      expect(typeof slot.loketName).toBe('string');
+      expect(typeof slot.currentNumber).toBe('string');
+      expect(slot.updatedAt).toBeInstanceOf(Date);
+    });
+
+    it('should allow multiple slots per client', async () => {
+      const slots = await Promise.all([
+        prisma.queueSlot.create({
+          data: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 1,
+            loketName: 'Loket 1',
+            currentNumber: 'A001',
+          },
+        }),
+        prisma.queueSlot.create({
+          data: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 2,
+            loketName: 'Loket 2',
+            currentNumber: 'B001',
+          },
+        }),
+        prisma.queueSlot.create({
+          data: {
+            clientId: 'BASELINE_TEST',
+            slotNumber: 3,
+            loketName: 'Loket 3',
+            currentNumber: 'C001',
+          },
+        }),
+      ]);
+
+      expect(slots).toHaveLength(3);
+      slots.forEach((slot, index) => {
+        expect(slot.clientId).toBe('BASELINE_TEST');
+        expect(slot.slotNumber).toBe(index + 1);
+      });
+    });
+  });
+});
+
+/**
+ * CHARACTERIZATION SUMMARY TABLE
+ * ===============================
+ * 
+ * | Aspect | Current Behavior (PostgreSQL) | Migration Requirement |
+ * |--------|-------------------------------|----------------------|
+ * | Endpoint | POST /api/signage/:clientId/queue/call | ✅ MUST maintain |
+ * | Auth | None (open endpoint) | ✅ MUST maintain (optional X-API-Key can be added) |
+ * | Request body | { slotNumber, loketName, currentNumber } | ✅ MUST maintain |
+ * | Response | { message, data: QueueSlot } | ✅ MUST maintain |
+ * | Event 1 | queue:{clientId} (broadcast to all) | ✅ MUST maintain |
+ * | Event 2 | refresh:{clientId} (broadcast to all) | ⚠️ Optional in new system (no SignageContent table) |
+ * | Event format | Colon-separated string | ✅ MUST maintain |
+ * | Rooms | None (broadcast) | ✅ MUST maintain for legacy, can ADD rooms for new players |
+ * | Database | UPSERT on unique(clientId, slotNumber) | ✅ MUST maintain with tenant_id added |
+ * | Foreign key | Cascade delete | ✅ MUST maintain |
+ * | WS handshake | No auth | ✅ MUST maintain for legacy connections |
+ * 
+ * MIGRATION PLAN:
+ * ===============
+ * 1. Add tenant_id column to queue_slots (default 'DEFAULT')
+ * 2. Keep unique constraint (tenant_id, client_id, slotNumber) OR map clientId → tenantId
+ * 3. Adapt QueueService to work with new schema
+ * 4. Keep emitQueue() method broadcasting to ALL clients (legacy compat)
+ * 5. Remove/stub emitRefresh() (no SignageContent table in new system)
+ * 6. Document: Legacy players get queue updates, NOT content updates
+ * 
+ * ACCEPTANCE CRITERIA:
+ * ====================
+ * ✅ ALL tests in this suite PASS on PostgreSQL before migration
+ * ✅ ALL tests PASS on MySQL after TASK-1-02 (new schema migration)
+ * ✅ Operator panel continues working without code changes (TASK-1-24)
+ * ✅ Legacy player receives queue:{clientId} events (TASK-1-17)
+ * 
+ * @status BASELINE DOCUMENTED
+ * @next-task TASK-1-01 (Create Prisma Schema with 18 tables including queue_slots)
+ */

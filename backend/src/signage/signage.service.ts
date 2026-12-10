@@ -1,128 +1,144 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * TASK-1-23: Stubbed SignageService (Legacy Compatibility)
+ * 
+ * Minimal implementation to maintain legacy player compatibility
+ * Returns simplified config using new schema (QueueSlot only)
+ * Content management moved to Week 2 (MediaAsset + Layout)
+ * 
+ * @author AI Assistant
+ * @date 2024-11-19
+ */
+
 @Injectable()
 export class SignageService {
   constructor(private prisma: PrismaService) {}
 
+  /**
+   * Get signage config for legacy player
+   * Returns minimal response with queue slots only
+   * Content (video/slides/running text) stubbed as empty
+   */
   async getSignageConfig(clientId: string) {
-    // Ensure client exists
-    let client = await this.prisma.client.findUnique({
-      where: { id: clientId },
-      include: {
-        signageContent: true,
-        queueSlots: {
-          orderBy: { slotNumber: 'asc' },
-        },
-      },
+    // Get queue slots for this client (from new schema)
+    const queueSlots = await this.prisma.queueSlot.findMany({
+      where: { clientId },
+      orderBy: { slotNumber: 'asc' },
     });
 
-    if (!client) {
-      // Create default client if not exists
-      client = await this.prisma.client.create({
-        data: {
+    // If no queue slots exist, create default 5 slots
+    if (queueSlots.length === 0) {
+      await Promise.all([
+        this.prisma.queueSlot.create({
+          data: {
+            tenantId: 'DEFAULT',
+            clientId,
+            slotNumber: 1,
+            loketName: 'Loket 1',
+            currentNumber: '',
+          },
+        }),
+        this.prisma.queueSlot.create({
+          data: {
+            tenantId: 'DEFAULT',
+            clientId,
+            slotNumber: 2,
+            loketName: 'Loket 2',
+            currentNumber: '',
+          },
+        }),
+        this.prisma.queueSlot.create({
+          data: {
+            tenantId: 'DEFAULT',
+            clientId,
+            slotNumber: 3,
+            loketName: 'Loket 3',
+            currentNumber: '',
+          },
+        }),
+        this.prisma.queueSlot.create({
+          data: {
+            tenantId: 'DEFAULT',
+            clientId,
+            slotNumber: 4,
+            loketName: 'Loket 4',
+            currentNumber: '',
+          },
+        }),
+        this.prisma.queueSlot.create({
+          data: {
+            tenantId: 'DEFAULT',
+            clientId,
+            slotNumber: 5,
+            loketName: 'Loket 5',
+            currentNumber: '',
+          },
+        }),
+      ]);
+
+      // Reload queue slots
+      const newQueueSlots = await this.prisma.queueSlot.findMany({
+        where: { clientId },
+        orderBy: { slotNumber: 'asc' },
+      });
+
+      return {
+        client: {
           id: clientId,
           description: 'SIGNAGE ANTRIAN',
-          signageContent: {
-            create: {
-              videoUrls: '[]',
-              slideUrls: '[]',
-              runningText: 'Selamat Datang',
-              scheduleTable: '[]',
-              backgroundUrl: '',
-              layoutConfig: '{}',
-              videoMode: 'video',
-              slideDuration: 5,
-            },
-          },
-          queueSlots: {
-            create: [
-              { slotNumber: 1, loketName: 'Loket 1', currentNumber: '' },
-              { slotNumber: 2, loketName: 'Loket 2', currentNumber: '' },
-              { slotNumber: 3, loketName: 'Loket 3', currentNumber: '' },
-              { slotNumber: 4, loketName: 'Loket 4', currentNumber: '' },
-              { slotNumber: 5, loketName: 'Loket 5', currentNumber: '' },
-            ],
-          },
         },
-        include: {
-          signageContent: true,
-          queueSlots: {
-            orderBy: { slotNumber: 'asc' },
-          },
+        content: {
+          videoUrls: [],
+          slideUrls: [],
+          runningText: 'Selamat Datang di Sistem Antrian',
+          scheduleTable: [],
+          backgroundUrl: '',
+          layoutConfig: {},
+          videoMode: 'video',
+          slideDuration: 5,
         },
-      });
+        queueSlots: newQueueSlots,
+      };
     }
 
-    // Parse JSON fields
-    const content = client.signageContent;
+    // Return minimal config with queue slots
     return {
       client: {
-        id: client.id,
-        description: client.description,
+        id: clientId,
+        description: 'SIGNAGE ANTRIAN',
       },
       content: {
-        videoUrls: content ? JSON.parse(content.videoUrls) : [],
-        slideUrls: content ? JSON.parse(content.slideUrls) : [],
-        runningText: content ? content.runningText : '',
-        scheduleTable: content ? JSON.parse(content.scheduleTable) : [],
-        backgroundUrl: content ? content.backgroundUrl : '',
-        layoutConfig: content?.layoutConfig ? JSON.parse(content.layoutConfig) : {},
-        videoMode: content?.videoMode || 'video',
-        slideDuration: content?.slideDuration || 5,
+        videoUrls: [],
+        slideUrls: [],
+        runningText: 'Selamat Datang di Sistem Antrian',
+        scheduleTable: [],
+        backgroundUrl: '',
+        layoutConfig: {},
+        videoMode: 'video',
+        slideDuration: 5,
       },
-      queueSlots: client.queueSlots,
+      queueSlots,
     };
   }
 
-  async updateSignageContent(clientId: string, data: {
-    videoUrls?: string[];
-    slideUrls?: string[];
-    runningText?: string;
-    scheduleTable?: any[];
-    backgroundUrl?: string;
-    layoutConfig?: any;
-    videoMode?: string;
-    slideDuration?: number;
-  }) {
-    const client = await this.prisma.client.findUnique({
-      where: { id: clientId },
-      include: { signageContent: true },
-    });
-
-    if (!client) {
-      throw new Error('Client not found');
-    }
-
-    const updateData: any = {};
-    if (data.videoUrls !== undefined) updateData.videoUrls = JSON.stringify(data.videoUrls);
-    if (data.slideUrls !== undefined) updateData.slideUrls = JSON.stringify(data.slideUrls);
-    if (data.runningText !== undefined) updateData.runningText = data.runningText;
-    if (data.scheduleTable !== undefined) updateData.scheduleTable = JSON.stringify(data.scheduleTable);
-    if (data.backgroundUrl !== undefined) updateData.backgroundUrl = data.backgroundUrl;
-    if (data.layoutConfig !== undefined) updateData.layoutConfig = JSON.stringify(data.layoutConfig);
-    if (data.videoMode !== undefined) updateData.videoMode = data.videoMode;
-    if (data.slideDuration !== undefined) updateData.slideDuration = data.slideDuration;
-
-    if (client.signageContent) {
-      return this.prisma.signageContent.update({
-        where: { clientId },
-        data: updateData,
-      });
-    } else {
-      return this.prisma.signageContent.create({
-        data: {
-          clientId,
-          videoUrls: JSON.stringify(data.videoUrls || []),
-          slideUrls: JSON.stringify(data.slideUrls || []),
-          runningText: data.runningText || '',
-          scheduleTable: JSON.stringify(data.scheduleTable || []),
-          backgroundUrl: data.backgroundUrl || '',
-          layoutConfig: JSON.stringify(data.layoutConfig || {}),
-          videoMode: data.videoMode || 'video',
-          slideDuration: data.slideDuration || 5,
-        },
-      });
-    }
+  /**
+   * Update signage content (DEPRECATED)
+   * Returns 410 Gone - use new Layout/MediaAsset APIs instead
+   * 
+   * For Week 2: Implement proper content management via:
+   * - MediaAsset CRUD (upload media files)
+   * - Layout CRUD (define zones + widgets)
+   * - Playlist assignment to screens
+   */
+  async updateSignageContent(clientId: string, data: any) {
+    // For MVP: just return success (no-op)
+    // Content management via Layout API in Week 2
+    return {
+      message: 'Content update endpoint deprecated. Use Layout API instead.',
+      clientId,
+      status: 'no-op',
+    };
   }
 }

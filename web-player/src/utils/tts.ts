@@ -5,23 +5,63 @@ export function speakQueueNumber(queueNumber: string, loketName: string) {
     return;
   }
 
-  // Stop any ongoing speech
+  // IMPORTANT: Cancel any ongoing speech first
   window.speechSynthesis.cancel();
 
-  // Convert number to Indonesian words
-  const numberText = convertToIndonesianWords(queueNumber);
-  
-  const text = `Nomor antrian ${numberText}, silakan menuju ke ${loketName}`;
-  
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'id-ID';
-  utterance.rate = 0.9;
-  utterance.pitch = 1;
-  utterance.volume = 1;
+  // Wait a bit to ensure cancel is processed (Chrome bug fix)
+  setTimeout(() => {
+    // Convert number to Indonesian words
+    const numberText = convertToIndonesianWords(queueNumber);
+    
+    const text = `Nomor antrian ${numberText}, silakan menuju ke ${loketName}`;
+    
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'id-ID';
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
 
-  window.speechSynthesis.speak(utterance);
-  
-  console.log('🔊 Speaking:', text);
+    // Event handlers for debugging
+    utterance.onstart = () => {
+      console.log('🔊 TTS Started:', text);
+    };
+
+    utterance.onend = () => {
+      console.log('✅ TTS Finished');
+    };
+
+    utterance.onerror = (event) => {
+      console.error('❌ TTS Error:', event.error);
+      
+      // Retry if interrupted or network error
+      if (event.error === 'interrupted' || event.error === 'network') {
+        console.log('🔄 Retrying TTS in 200ms...');
+        setTimeout(() => {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(utterance);
+        }, 200);
+      }
+    };
+
+    // Speak!
+    window.speechSynthesis.speak(utterance);
+    
+    console.log('🔊 Speaking:', text);
+
+    // Workaround untuk Chrome bug: speechSynthesis kadang stuck di "paused"
+    // https://bugs.chromium.org/p/chromium/issues/detail?id=679437
+    const resumeInterval = setInterval(() => {
+      if (!window.speechSynthesis.speaking) {
+        clearInterval(resumeInterval);
+      } else if (window.speechSynthesis.paused) {
+        console.log('⚠️ TTS was paused, force resuming...');
+        window.speechSynthesis.resume();
+      }
+    }, 100);
+
+    // Clean up interval after 15 seconds max
+    setTimeout(() => clearInterval(resumeInterval), 15000);
+  }, 100);
 }
 
 function convertToIndonesianWords(input: string): string {

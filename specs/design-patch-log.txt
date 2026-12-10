@@ -1,0 +1,80 @@
+# Daftar Perbaikan 02-design.md
+
+## DATABASE FIXES:
+
+1. ✅ users: UNIQUE(email) global, hapus WHERE deleted_at IS NULL (MySQL tidak mendukung). Login tidak butuh tenant.
+
+2. ✅ settings: UNIQUE(key) saja, hapus tenant_id dari constraint. Tenant override ditunda.
+
+3. ✅ roles: Tambah is_system BOOLEAN untuk mencegah penghapusan role sistem.
+
+4. ✅ layouts: Tambah is_template BOOLEAN untuk template layouts. Hapus UNIQUE WHERE deleted_at IS NULL. Uniqueness dicek di aplikasi.
+
+5. ✅ layout_zones: Hapus CHECK constraint XOR (tidak kompatibel Prisma ON DELETE). Ganti playlist_id ON DELETE RESTRICT. Aturan "max one of widget_type or playlist_id" di backend.
+
+6. ✅ media_assets: Kolom url → storage_key (simpan path/key relatif, bukan URL lengkap).
+
+## API & ENDPOINTS:
+
+7. ✅ Tambah GET /permissions (untuk role assignment UI).
+
+8. ✅ Tambah POST /layouts/:id/duplicate (duplikasi layout dengan zona).
+
+9. ✅ Pindahkan endpoint legacy ke luar /api/v1:
+   - GET /api/signage/:clientId
+   - POST /api/signage/:clientId/content
+   - POST /api/signage/:clientId/queue/call
+
+10. ✅ Rate limit khusus POST /screens/pairing-code dan POST /screens/pair (5/menit/IP).
+
+11. ✅ Pairing code dibuat dengan crypto.randomBytes (6 digit alphanumeric).
+
+## WEBSOCKET COMPATIBILITY:
+
+12. ✅ BACA kode backend legacy (signage.gateway.ts, queue.controller.ts, signage.controller.ts).
+
+13. ✅ Tambah tabel kompatibilitas legacy:
+    - Event: queue:{clientId}, refresh:{clientId}
+    - Koneksi legacy tanpa token (clientId di handshake) → join tenant:{clientId}
+    - Emit 2 event: queue:call (new) + queue:{clientId} (legacy)
+
+14. ✅ Tambah mode koneksi legacy di WebSocket gateway (no auth, clientId in query).
+
+15. ✅ Keputusan eksplisit: Keep legacy endpoints (GET /api/signage/:clientId, POST .../content) selama player lama dipakai.
+
+16. ✅ Jelaskan: clientId = "DEFAULT" (operator panel), peta ke tenant.id.
+
+## STORAGE & DEPLOYMENT:
+
+17. ✅ Storage: Lokal hanya untuk dev. Staging/prod wajib S3-compatible atau persistent volume (Railway/Render disk ephemeral).
+
+18. ✅ storage_key menyimpan path relatif, bukan URL lengkap.
+
+## PLAYER & LAYOUT:
+
+19. ✅ Koordinat zona dalam piksel relatif layout resolution; player scale proporsional (letterbox).
+
+20. ✅ Player baca layout_snapshot (bukan tabel zona draft). Snapshot berisi item playlist (URL + durasi). Perubahan berlaku setelah publish.
+
+## TECHNICAL ADDITIONS:
+
+21. ✅ Tambah @nestjs/schedule untuk cron (offline detection, cleanup pairing code, cleanup refresh tokens).
+
+22. ✅ Jelaskan soft delete Prisma: middleware atau repository pattern.
+
+23. ✅ Definisikan struktur layout_snapshot JSON (zona + playlist items + media URLs).
+
+24. ✅ Socket.IO CORS dikonfigurasi terpisah dari HTTP CORS.
+
+## DESIGN DECISIONS (8 pertanyaan terbuka):
+
+25. ✅ Q1: Drag-drop editor dengan react-rnd + panel input manual (tanpa undo/redo).
+26. ✅ Q2: Lokal untuk dev, S3-compatible untuk staging/prod.
+27. ✅ Q3: Socket.IO (CORS terpisah).
+28. ✅ Q4: Scale proporsional dengan letterbox.
+29. ✅ Q5: Seed minimal (produksi) + seed kaya (dev, file terpisah).
+30. ✅ Q6: Tanpa restore UI untuk MVP.
+31. ✅ Q7: Retensi audit log manual untuk MVP.
+32. ✅ Q8: Player offline tampilkan layout terakhir + badge offline.
+
+TOTAL PERUBAHAN: 32 perbaikan dan klarifikasi

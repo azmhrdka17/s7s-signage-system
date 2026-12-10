@@ -4,84 +4,101 @@ import {
   Get,
   Delete,
   Param,
+  Query,
   UseInterceptors,
   UploadedFile,
-  BadRequestException,
+  Body,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 import { MediaService } from './media.service';
+import { UploadMediaDto } from './dto/upload-media.dto';
+import { QueryMediaDto } from './dto/query-media.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { RequirePermissions } from '../auth/decorators/require-permissions.decorator';
 
-@Controller('api/media')
+/**
+ * MediaController - Complete Implementation
+ * 
+ * TASK-2-03: MediaAsset CRUD with file upload
+ * Replaces stubbed version from TASK-1-23
+ * 
+ * @author AI Assistant
+ * @date 2026-12-08
+ */
+@Controller('api/v1/media')
 export class MediaController {
-  constructor(private mediaService: MediaService) {}
+  constructor(private readonly mediaService: MediaService) {}
 
+  /**
+   * Upload media file
+   * 
+   * @permission media:upload
+   */
   @Post('upload')
-  @UseInterceptors(
-    FileInterceptor('file', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, cb) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
-        },
+  @RequirePermissions('media:upload')
+  @UseInterceptors(FileInterceptor('file'))
+  async upload(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: 50 * 1024 * 1024 }), // 50MB
+          new FileTypeValidator({
+            fileType: /(jpg|jpeg|png|gif|webp|mp4|webm|ogg|mov)$/,
+          }),
+        ],
       }),
-      fileFilter: (req, file, cb) => {
-        const allowedTypes = /jpeg|jpg|png|gif|mp4|webm|ogg/;
-        const mimetype = allowedTypes.test(file.mimetype);
-        const ext = allowedTypes.test(extname(file.originalname).toLowerCase());
-
-        if (mimetype && ext) {
-          return cb(null, true);
-        }
-        cb(new Error('Only image and video files are allowed!'), false);
-      },
-    }),
-  )
-  async uploadFile(@UploadedFile() file: Express.Multer.File) {
-    if (!file) {
-      throw new BadRequestException('File is required');
-    }
-
-    const type = file.mimetype.startsWith('video/') ? 'VIDEO' : 'IMAGE';
-    const url = `/resources/${file.filename}`;
-
-    const media = await this.mediaService.createMediaResource({
-      filename: file.originalname,
-      url,
-      type,
-      duration: type === 'VIDEO' ? 10 : undefined, // default 10 detik untuk video
-    });
-
-    return {
-      message: 'File uploaded successfully',
-      data: media,
-    };
+    )
+    file: Express.Multer.File,
+    @Body() dto: UploadMediaDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.mediaService.upload(file, dto, user.tenantId, user.sub);
   }
 
+  /**
+   * List media assets
+   * 
+   * @permission media:read
+   */
   @Get()
-  async getAllMedia() {
-    const media = await this.mediaService.getAllMedia();
-    return {
-      data: media,
-    };
+  @RequirePermissions('media:read')
+  async list(@Query() query: QueryMediaDto, @CurrentUser() user: any) {
+    return this.mediaService.list(user.tenantId, query);
   }
 
+  /**
+   * Get single media asset
+   * 
+   * @permission media:read
+   */
   @Get(':id')
-  async getMediaById(@Param('id') id: string) {
-    const media = await this.mediaService.getMediaById(id);
-    return {
-      data: media,
-    };
+  @RequirePermissions('media:read')
+  async findOne(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.mediaService.findOne(id, user.tenantId);
   }
 
+  /**
+   * Delete media asset
+   * 
+   * @permission media:delete
+   */
   @Delete(':id')
-  async deleteMedia(@Param('id') id: string) {
-    await this.mediaService.deleteMedia(id);
-    return {
-      message: 'Media deleted successfully',
-    };
+  @RequirePermissions('media:delete')
+  async delete(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.mediaService.delete(id, user.tenantId, user.sub);
+  }
+
+  /**
+   * Get all media types
+   * 
+   * @permission media:read
+   */
+  @Get('types/all')
+  @RequirePermissions('media:read')
+  async getMediaTypes() {
+    return this.mediaService.getMediaTypes();
   }
 }

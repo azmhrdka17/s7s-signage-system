@@ -1,66 +1,448 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Prisma Schema - S7S Digital Signage CMS (MySQL 8.0+)
+// TASK-1-01: Create Prisma Schema (18 tables)
+// Generated: 2024-11-19
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
-model Client {
-  id                String          @id
-  description       String
-  activeTemplateId  String?
-  activeChannelId   Int?
-  signageContent    SignageContent?
-  queueSlots        QueueSlot[]
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+// ==============================================================================
+// 1. TENANTS (Global table, no tenant_id)
+// ==============================================================================
+
+model Tenant {
+  id            String   @id @db.VarChar(50)
+  name          String   @db.VarChar(255)
+  slug          String   @unique @db.VarChar(100)
+  isActive      Boolean  @default(true) @map("is_active")
+  defaultLocale String   @default("id") @map("default_locale") @db.VarChar(10)
+  timezone      String   @default("Asia/Jakarta") @db.VarChar(64)
+  apiKeyHash    String?  @map("api_key_hash") @db.VarChar(64) // SHA-256 for queue endpoint auth
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  users              User[]
+  roles              Role[]
+  settings           Setting[]
+  mediaAssets        MediaAsset[]
+  layouts            Layout[]
+  playlists          Playlist[]
+  screens            Screen[]
+  screenPairingCodes ScreenPairingCode[]
+  queueSlots         QueueSlot[]
+  auditLogs          AuditLog[]
+
+  @@map("tenants")
 }
 
-model MediaResource {
-  id        String   @id @default(uuid())
-  filename  String
-  url       String
-  type      String   // "VIDEO" | "IMAGE"
-  duration  Int?     // dalam detik untuk video
-  createdAt DateTime @default(now())
+// ==============================================================================
+// 2. USERS (tenant_id)
+// ==============================================================================
+
+model User {
+  id                 String    @id @default(uuid()) @db.VarChar(36)
+  tenantId           String    @map("tenant_id") @db.VarChar(50)
+  email              String    @unique @db.VarChar(255) // Global unique, login doesn't need tenant
+  passwordHash       String    @map("password_hash") @db.VarChar(255) // bcrypt
+  name               String    @db.VarChar(255)
+  isActive           Boolean   @default(true) @map("is_active")
+  locale             String    @default("id") @db.VarChar(10)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  deletedAt          DateTime? @map("deleted_at") // Soft delete
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  tenant         Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  roles          UserRole[]
+  refreshTokens  RefreshToken[]
+  layoutsCreated Layout[]       @relation("LayoutCreatedBy")
+  layoutsUpdated Layout[]       @relation("LayoutUpdatedBy")
+  auditLogs      AuditLog[]
+
+  @@index([tenantId], map: "idx_users_tenant_id")
+  @@index([tenantId, isActive, deletedAt], map: "idx_users_tenant_active_deleted")
+  @@index([deletedAt], map: "idx_users_deleted_at")
+  @@map("users")
 }
 
-model TvChannel {
-  id        Int      @id @default(autoincrement())
-  code      Int      @unique
-  name      String
-  createdAt DateTime @default(now())
+// ==============================================================================
+// 3. ROLES (tenant_id)
+// ==============================================================================
+
+model Role {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  tenantId    String   @map("tenant_id") @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  isSystem    Boolean  @default(false) @map("is_system") // System roles cannot be deleted
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@unique([name, tenantId], map: "idx_roles_name_tenant")
+  @@index([tenantId], map: "idx_roles_tenant_id")
+  @@map("roles")
 }
 
-model SignageContent {
-  id            String   @id @default(uuid())
-  clientId      String   @unique
-  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  videoUrls     String   // JSON array
-  slideUrls     String   // JSON array
-  runningText   String   @default("")
-  scheduleTable String   @default("[]") // JSON array berisi {poli, dokter, jam}
-  backgroundUrl String   @default("")
-  layoutConfig  String   @default("{}") // JSON layout coordinates
-  videoMode     String   @default("video") // "video" atau "slideshow"
-  slideDuration Int      @default(5) // durasi slideshow dalam detik
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+// ==============================================================================
+// 4. PERMISSIONS (Global table)
+// ==============================================================================
+
+model Permission {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  name        String   @unique @db.VarChar(100) // e.g. user:read, layout:create
+  category    String   @default("general") @db.VarChar(50)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  roles RolePermission[]
+
+  @@map("permissions")
 }
+
+// ==============================================================================
+// 5. USER_ROLES (Join table)
+// ==============================================================================
+
+model UserRole {
+  userId    String   @map("user_id") @db.VarChar(36)
+  roleId    String   @map("role_id") @db.VarChar(36)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId], map: "idx_user_roles_role_id")
+  @@map("user_roles")
+}
+
+// ==============================================================================
+// 6. ROLE_PERMISSIONS (Join table)
+// ==============================================================================
+
+model RolePermission {
+  roleId       String   @map("role_id") @db.VarChar(36)
+  permissionId String   @map("permission_id") @db.VarChar(36)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId], map: "idx_role_permissions_permission_id")
+  @@map("role_permissions")
+}
+
+// ==============================================================================
+// 7. REFRESH_TOKENS (Global, user_id reference)
+// ==============================================================================
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @map("user_id") @db.VarChar(36)
+  tokenHash String   @unique @map("token_hash") @db.VarChar(64) // SHA-256, indexed for lookup
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_refresh_tokens_user_id")
+  @@index([expiresAt], map: "idx_refresh_tokens_expires_at") // for cleanup cron
+  @@map("refresh_tokens")
+}
+
+// ==============================================================================
+// 8. AUDIT_LOGS (tenant_id)
+// ==============================================================================
+
+model AuditLog {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  tenantId     String   @map("tenant_id") @db.VarChar(50)
+  userId       String?  @map("user_id") @db.VarChar(36)
+  action       String   @db.VarChar(50) // CREATE, UPDATE, DELETE, LOGIN, LOGOUT, PUBLISH, APPROVE
+  resourceType String   @map("resource_type") @db.VarChar(50) // User, Role, Layout, Screen
+  resourceId   String?  @map("resource_id") @db.VarChar(36)
+  entityName   String?  @map("entity_name") @db.VarChar(255)
+  changes      Json? // old/new values diff
+  ipAddress    String?  @map("ip_address") @db.VarChar(45) // IPv4/IPv6
+  userAgent    String?  @map("user_agent") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId], map: "idx_audit_logs_tenant_id")
+  @@index([tenantId, createdAt], map: "idx_audit_logs_tenant_created")
+  @@index([tenantId, action], map: "idx_audit_logs_tenant_action")
+  @@index([userId], map: "idx_audit_logs_user_id")
+  @@index([createdAt], map: "idx_audit_logs_created_at")
+  @@index([resourceType, resourceId], map: "idx_audit_logs_resource")
+  @@map("audit_logs")
+}
+
+// ==============================================================================
+// 9. SETTINGS (Global/Tenant scope)
+// ==============================================================================
+
+model Setting {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  key         String   @db.VarChar(100) // e.g. app.name, player.heartbeat_interval_sec
+  value       String   @db.Text // JSON string
+  scope       String   @default("global") @db.VarChar(10) // global or tenant
+  tenantId    String?  @map("tenant_id") @db.VarChar(50) // null if scope=global
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([scope, tenantId, key], map: "idx_settings_scope_tenant_key")
+  @@index([tenantId], map: "idx_settings_tenant_id")
+  @@map("settings")
+}
+
+// ==============================================================================
+// 10. MEDIA_ASSETS (tenant_id)
+// ==============================================================================
+
+model MediaAsset {
+  id          String    @id @default(uuid()) @db.VarChar(36)
+  tenantId    String    @map("tenant_id") @db.VarChar(50)
+  mediaTypeId String    @map("media_type_id") @db.VarChar(36)
+  title       String    @db.VarChar(255)
+  filename    String    @db.VarChar(255)
+  storageKey  String    @map("storage_key") @db.VarChar(500) // Storage key (not full URL)
+  url         String?   @db.VarChar(1000) // Full URL (for CDN/S3) or relative path
+  mimetype    String    @db.VarChar(100)
+  sizeBytes   BigInt    @map("size_bytes")
+  durationSec Int?      @map("duration_sec") // For video only
+  description String?   @db.Text
+  tags        String?   @db.VarChar(500) // Comma-separated tags
+  uploadedBy  String    @map("uploaded_by") @db.VarChar(36) // User ID
+  deletedAt   DateTime? @map("deleted_at") // Soft delete
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mediaType     MediaType      @relation(fields: [mediaTypeId], references: [id])
+  playlistItems PlaylistItem[]
+
+  @@index([tenantId], map: "idx_media_assets_tenant_id")
+  @@index([mediaTypeId], map: "idx_media_assets_type_id")
+  @@index([deletedAt], map: "idx_media_assets_deleted_at")
+  @@map("media_assets")
+}
+
+// ==============================================================================
+// 11. MEDIA_TYPES (Global registry)
+// ==============================================================================
+
+model MediaType {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  name         String   @unique @db.VarChar(50) // image, video, running_text, datetime, queue_widget
+  configSchema Json     @map("config_schema") // JSON Schema for widget_config validation
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  mediaAssets MediaAsset[]
+
+  @@map("media_types")
+}
+
+// ==============================================================================
+// 12. LAYOUTS (tenant_id)
+// ==============================================================================
+
+model Layout {
+  id               String    @id @default(uuid()) @db.VarChar(36)
+  tenantId         String    @map("tenant_id") @db.VarChar(50)
+  name             String    @db.VarChar(255)
+  status           String    @default("draft") @db.VarChar(20) // draft, published
+  resolutionWidth  Int       @default(1920) @map("resolution_width")
+  resolutionHeight Int       @default(1080) @map("resolution_height")
+  orientation      String    @default("landscape") @db.VarChar(20) // landscape, portrait
+  layoutSnapshot   Json?     @map("layout_snapshot") // zones + playlist items snapshot when published
+  isTemplate       Boolean   @default(false) @map("is_template") // Template layouts for duplication
+  deletedAt        DateTime? @map("deleted_at") // Soft delete
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  createdBy        String?   @map("created_by") @db.VarChar(36)
+  updatedBy        String?   @map("updated_by") @db.VarChar(36)
+
+  // Relations
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdByUser User?        @relation("LayoutCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  updatedByUser User?        @relation("LayoutUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  zones         LayoutZone[]
+  screensActive Screen[]
+
+  @@index([name, tenantId], map: "idx_layouts_name_tenant") // Uniqueness checked in app code
+  @@index([tenantId], map: "idx_layouts_tenant_id")
+  @@index([status], map: "idx_layouts_status")
+  @@index([deletedAt], map: "idx_layouts_deleted_at")
+  @@index([isTemplate], map: "idx_layouts_is_template")
+  @@map("layouts")
+}
+
+// ==============================================================================
+// 13. LAYOUT_ZONES (references layout)
+// ==============================================================================
+
+model LayoutZone {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  layoutId     String   @map("layout_id") @db.VarChar(36)
+  name         String   @db.VarChar(100) // Zone 1
+  x            Float // position in percentage (0-100)
+  y            Float
+  width        Float
+  height       Float
+  zIndex       Int      @default(0) @map("z_index")
+  shape        String   @default("rect") @db.VarChar(20) // rect, rounded, circle
+  borderRadius Int      @default(0) @map("border_radius") // pixels
+  zoneConfig   Json?    @map("zone_config") // background, border, opacity, padding
+  widgetType   String?  @map("widget_type") @db.VarChar(50) // running_text, datetime, queue_widget
+  widgetConfig Json?    @map("widget_config") // validated against media_types schema
+  playlistId   String?  @map("playlist_id") @db.VarChar(36) // XOR with widget_type
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  layout   Layout    @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  playlist Playlist? @relation(fields: [playlistId], references: [id], onDelete: Restrict)
+
+  @@index([layoutId], map: "idx_layout_zones_layout_id")
+  @@index([playlistId], map: "idx_layout_zones_playlist_id")
+  @@map("layout_zones")
+}
+
+// ==============================================================================
+// 14. PLAYLISTS (tenant_id)
+// ==============================================================================
+
+model Playlist {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  tenantId  String   @map("tenant_id") @db.VarChar(50)
+  name      String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  items  PlaylistItem[]
+  zones  LayoutZone[]
+
+  @@index([tenantId], map: "idx_playlists_tenant_id")
+  @@map("playlists")
+}
+
+// ==============================================================================
+// 15. PLAYLIST_ITEMS (references playlist)
+// ==============================================================================
+
+model PlaylistItem {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  playlistId   String   @map("playlist_id") @db.VarChar(36)
+  mediaAssetId String   @map("media_asset_id") @db.VarChar(36)
+  durationSec  Int      @map("duration_sec") // display duration
+  orderIndex   Int      @map("order_index")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  playlist   Playlist   @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, orderIndex], map: "idx_playlist_items_order")
+  @@index([playlistId], map: "idx_playlist_items_playlist_id")
+  @@index([mediaAssetId], map: "idx_playlist_items_media_asset_id")
+  @@map("playlist_items")
+}
+
+// ==============================================================================
+// 16. SCREENS (tenant_id)
+// ==============================================================================
+
+model Screen {
+  id             String    @id @default(uuid()) @db.VarChar(36)
+  tenantId       String    @map("tenant_id") @db.VarChar(50)
+  name           String    @db.VarChar(255)
+  code           String?   @db.VarChar(50) // Human-readable code (e.g., SCREEN-001, LOBBY-TV-01)
+  groupName      String?   @map("group_name") @db.VarChar(100) // Logical grouping (e.g., Lobby, Floor 2)
+  location       String?   @db.VarChar(255) // Physical location description
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(64) // SHA-256, indexed for lookup
+  status         String    @default("offline") @db.VarChar(20) // online, offline, warning
+  activeLayoutId String?   @map("active_layout_id") @db.VarChar(36)
+  lastSeen       DateTime? @map("last_seen")
+  metadata       Json? // resolution, browser_info, player_version
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  tenant       Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  activeLayout Layout? @relation(fields: [activeLayoutId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId], map: "idx_screens_tenant_id")
+  @@index([tenantId, groupName], map: "idx_screens_tenant_group")
+  @@index([status], map: "idx_screens_status")
+  @@index([lastSeen], map: "idx_screens_last_seen") // for offline detection cron
+  @@map("screens")
+}
+
+// ==============================================================================
+// 17. SCREEN_PAIRING_CODES (tenant_id)
+// ==============================================================================
+
+model ScreenPairingCode {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  tenantId  String   @map("tenant_id") @db.VarChar(50)
+  code      String   @unique @db.VarChar(6) // 6-digit alphanumeric
+  expiresAt DateTime @map("expires_at") // 10 minutes from creation
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId], map: "idx_screen_pairing_codes_tenant_id")
+  @@index([expiresAt], map: "idx_screen_pairing_codes_expires_at") // for cleanup cron
+  @@map("screen_pairing_codes")
+}
+
+// ==============================================================================
+// 18. QUEUE_SLOTS (tenant_id, legacy compatibility)
+// ==============================================================================
 
 model QueueSlot {
-  id            Int      @id @default(autoincrement())
-  clientId      String
-  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  slotNumber    Int      // 1-5
-  loketName     String
-  currentNumber String   @default("")
-  updatedAt     DateTime @updatedAt
+  id            Int      @id @default(autoincrement()) // legacy compatibility
+  tenantId      String   @map("tenant_id") @db.VarChar(50) // mapped from client_id
+  clientId      String   @map("client_id") @db.VarChar(50) // legacy field, kept for compatibility
+  slotNumber    Int      @map("slot_number") // 1-5
+  loketName     String   @map("loket_name") @db.VarChar(100)
+  currentNumber String   @map("current_number") @db.VarChar(50)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
-  @@unique([clientId, slotNumber])
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, slotNumber], map: "idx_queue_slots_client_slot")
+  @@index([tenantId], map: "idx_queue_slots_tenant_id")
+  @@map("queue_slots")
 }

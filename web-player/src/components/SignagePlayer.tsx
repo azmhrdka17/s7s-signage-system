@@ -72,9 +72,37 @@ function SignagePlayer({ config, lastQueueCall, apiUrl }: Props) {
       setTimeout(() => setHighlightedSlot(null), 5000);
 
       // Text-to-speech
-      speakQueueNumber(currentNumber, loketName);
+      // Note: First TTS call might be blocked by browser autoplay policy
+      // User needs to interact with page first (click anywhere)
+      try {
+        speakQueueNumber(currentNumber, loketName);
+      } catch (error) {
+        console.error('TTS failed:', error);
+      }
     }
   }, [lastQueueCall]);
+
+  // Enable audio on first user interaction (fix autoplay policy)
+  useEffect(() => {
+    const enableAudio = () => {
+      console.log('✅ User interacted - Audio enabled');
+      // Try to resume audio context if suspended
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel(); // Clear queue
+      }
+    };
+
+    // Listen for any user interaction
+    document.addEventListener('click', enableAudio, { once: true });
+    document.addEventListener('keydown', enableAudio, { once: true });
+    document.addEventListener('touchstart', enableAudio, { once: true });
+
+    return () => {
+      document.removeEventListener('click', enableAudio);
+      document.removeEventListener('keydown', enableAudio);
+      document.removeEventListener('touchstart', enableAudio);
+    };
+  }, []);
 
   return (
     <div

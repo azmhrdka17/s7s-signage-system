@@ -1,0 +1,167 @@
+# Ringkasan 03-tasks.md
+
+## TOTAL TASK BREAKDOWN:
+
+**Jumlah Requirements:** 81 (dari requirements.md v1.1)
+**Jumlah Tasks:** 64 (semua tasks dapat diselesaikan dalam ≤4 jam)
+**Total Estimasi:** 159 jam + 3-4 hari buffer di akhir Week 4
+**High-Risk Tasks:** 11 (ditandai ⚠️ 🔴, ditempatkan di awal minggu)
+
+---
+
+## BREAKDOWN PER MINGGU:
+
+### Week 1 (Foundation: Auth, RBAC, Users, Audit)
+- Requirements: 25
+- Tasks: 18 (TASK-1-01 sampai TASK-1-18)
+- Estimasi: 44 jam (~5.5 hari @ 8 jam/hari)
+- High-Risk: 2 (TASK-1-06 Auth, TASK-1-08 RBAC)
+- Task pertama: TASK-1-01 Setup test untuk endpoint antrian lama (PENGAMAN sebelum ada perubahan)
+
+### Week 2 (Media & Layout)
+- Requirements: 17
+- Tasks: 16 (TASK-2-01 sampai TASK-2-16)
+- Estimasi: 48 jam (6 hari, dapat overlap ke Week 3)
+- High-Risk: 4 (TASK-2-01 Storage, TASK-2-07 Zone validation, TASK-2-08 Publish, TASK-2-14 Editor UI)
+
+### Week 3 (Player & Queue)
+- Requirements: 16
+- Tasks: 18 (TASK-3-01 sampai TASK-3-18)
+- Estimasi: 47 jam (~6 hari)
+- High-Risk: 5 (TASK-3-02 Pairing, TASK-3-10 WebSocket auth, TASK-3-12 Queue legacy, TASK-3-14 Player pairing UI, TASK-3-15 Player rendering)
+
+### Week 4 (Dashboard, Deploy, Docs + BUFFER)
+- Requirements: 16
+- Tasks Terjadwal: 12 (TASK-4-01 sampai TASK-4-12)
+- Estimasi: 20 jam (2.5 hari)
+- High-Risk: 0 (buffer menyerap risiko)
+- **BUFFER: 3-4 hari** (hari ke-4 sampai ke-7 Week 4)
+  - Tidak ada task baru dijadwalkan
+  - Hanya bug fixes, troubleshooting deployment, polish, demo prep
+
+---
+
+## HIGH-RISK TASKS (11 total):
+
+### Week 1 (2):
+- TASK-1-06: AuthService (login, token generation) - 4 jam
+- TASK-1-08: RBAC Guard (permission check) - 3 jam
+
+### Week 2 (4):
+- TASK-2-01: StorageService (Local + S3 abstraction) - 4 jam
+- TASK-2-07: LayoutZoneService (zone validation, widget XOR playlist) - 4 jam
+- TASK-2-08: Layout Publish (snapshot creation) - 4 jam
+- TASK-2-14: Frontend Layout Editor (react-rnd drag-drop) - 6 jam
+
+### Week 3 (5):
+- TASK-3-02: Screen Pairing (token generation, SHA-256 hash) - 3 jam
+- TASK-3-10: WebSocket Authentication (new + legacy mode) - 4 jam
+- TASK-3-12: Legacy Queue Endpoint (backward compatibility) - 4 jam
+- TASK-3-14: Frontend Player Pairing Screen - 3 jam
+- TASK-3-15: Frontend Player Canvas Rendering (zones, widgets, playlist rotation, WebSocket) - 6-8 jam
+
+### Week 4 (0):
+- Semua high-risk tasks selesai di Week 1-3
+
+---
+
+## TASK DEPENDENCIES:
+
+**Sequential Dependencies (harus berurutan):**
+1. TASK-1-01 (baseline test) → TASK-1-02 (schema) → TASK-1-03 (migration) → TASK-1-04 (seed)
+2. TASK-1-05 (PrismaService) → TASK-1-06 (Auth) → TASK-1-07 (Token refresh) → TASK-1-08 (RBAC)
+3. TASK-2-01 (Storage) → TASK-2-02 (Upload) → TASK-2-03 (Media CRUD)
+4. TASK-2-05 (Layout CRUD) → TASK-2-06 (Update/Delete) → TASK-2-07 (Zones) → TASK-2-08 (Publish)
+5. TASK-3-01 (Pairing code) → TASK-3-02 (Pair screen) → TASK-3-03 (Screen CRUD)
+6. TASK-3-02 → TASK-3-04 (Identify) → TASK-3-05 (Get layout) → TASK-3-06 (Heartbeat)
+7. TASK-3-09 (WebSocket setup) → TASK-3-10 (Auth) → TASK-3-11 (Events) → TASK-3-12 (Queue)
+8. TASK-3-14 (Player pairing UI) → TASK-3-15 (Player rendering) → TASK-3-16 (Fullscreen)
+
+**Parallel Tracks (dapat dikerjakan bersamaan):**
+- Week 1: TASK-1-14, TASK-1-15 (unit tests) dapat dilakukan saat service sudah siap
+- Week 2: TASK-2-05 (Layout) dan TASK-2-10 (Playlist) dapat paralel
+- Week 3: TASK-3-01 (Pairing code) dan TASK-3-09 (WebSocket) dapat dimulai bersamaan
+
+---
+
+## CRITICAL PATH (task yang memblokir banyak task lain):
+
+1. TASK-1-06 (Auth) - memblokir semua endpoint dengan RBAC
+2. TASK-2-08 (Publish) - memblokir player rendering
+3. TASK-3-10 (WebSocket auth) - memblokir semua event (layout, queue, player control)
+4. TASK-3-12 (Queue legacy) - memblokir integrasi antrian
+5. TASK-3-15 (Player rendering) - memblokir demo akhir
+
+---
+
+## VERIFICATION STRATEGY:
+
+**Unit Tests:** 2 tasks (TASK-1-14, TASK-1-15, TASK-2-16)
+**Integration Tests:** 10+ tasks (setiap service endpoint)
+**E2E Tests:** 4 tasks (TASK-1-16 auth flow, TASK-2-12 media-layout, TASK-3-13 queue, TASK-4-04 layout-publish)
+**Manual Tests:** Player UI (TASK-3-14, TASK-3-15, TASK-3-16), CMS UI (TASK-2-13, TASK-2-14, TASK-4-03)
+
+---
+
+## RISK MITIGATION:
+
+1. **Legacy Queue Test First (TASK-1-01):** Baseline test sebelum ada perubahan. Test ini harus tetap pass sepanjang development.
+
+2. **High-Risk Tasks Di Awal:** 11 high-risk tasks ditempatkan di awal minggu mereka, bukan di akhir. Jika gagal, ada waktu untuk iterasi.
+
+3. **Buffer Di Akhir:** 3-4 hari Week 4 dicadangkan untuk:
+   - Bug fixes dari testing
+   - Deployment issues (Railway disk ephemeral, S3 config, Vercel env vars)
+   - Polish UI
+   - Demo preparation
+   - Final walkthrough
+
+4. **Task Split:** Task >4 jam dipecah (contoh: TASK-3-15 player rendering 6-8 jam, bisa split jadi 2 sub-task).
+
+5. **Parallel Work:** Solo developer tapi beberapa task independen dapat dikerjakan bergantian (misal: backend service pagi, frontend UI sore).
+
+---
+
+## TASK YANG PALING BERISIKO (prioritas monitoring):
+
+1. **TASK-3-15 (Player rendering):** Paling kompleks (6-8 jam), banyak dependency (widgets, playlist, WebSocket, scaling, TTS). Jika bermasalah, dapat menghabiskan buffer Week 4.
+
+2. **TASK-3-10 (WebSocket auth):** Dua mode koneksi (new + legacy), authentication logic kompleks. Jika salah, seluruh real-time system tidak berfungsi.
+
+3. **TASK-3-12 (Queue legacy):** Harus tetap kompatibel dengan operator panel lama. Jika rusak, blokir demo (antrian adalah fitur krusial).
+
+4. **TASK-2-08 (Layout publish):** Snapshot structure harus benar, jika salah player tidak bisa render. Validasi zona harus ketat.
+
+5. **TASK-2-14 (Layout editor UI):** React-rnd integration, state management, debounce API calls. UI complexity tinggi.
+
+---
+
+## SUCCESS CRITERIA (semua task selesai):
+
+✅ 81 requirements terpenuhi
+✅ 64 tasks completed dan tested
+✅ Legacy queue test (TASK-1-01) tetap pass
+✅ Demo walkthrough sukses:
+   1. Login (force password change)
+   2. Upload media
+   3. Create layout dengan widget DAN playlist
+   4. Pair screen (enter code, click fullscreen)
+   5. Publish layout
+   6. Screen menampilkan layout
+   7. Call queue dengan API key
+   8. Screen update (queue widget + TTS)
+
+✅ Deployment staging berhasil (Vercel + Railway + MySQL)
+✅ Documentation complete (README, user guide, player setup, Swagger)
+✅ Buffer tersedia untuk final polish
+
+---
+
+**TOTAL TASK COUNT: 64**
+**TOTAL REQUIREMENTS FULFILLED: 81**
+**BUFFER: 3-4 hari di akhir Week 4**
+
+---
+
+**Status:** ⏸️ PENDING APPROVAL
+**Next Step:** Stakeholder approval → Begin TASK-1-01

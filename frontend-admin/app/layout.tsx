@@ -1,37 +1,28 @@
-import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
-import './globals.css'
-import Link from 'next/link'
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+import { I18nProvider } from '../src/i18n/I18nContext';
+import { AuthProvider } from '../src/context/AuthContext';
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'S7S CMS - Digital Signage Admin',
-  description: 'Content Management System for Digital Signage',
-}
+  title: process.env.NEXT_PUBLIC_APP_NAME || 'S7S Digital Signage CMS',
+  description: 'Multi-tenant Digital Signage CMS & Queue Management',
+};
 
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <nav className="bg-blue-900 text-white p-4 shadow-lg">
-          <div className="container mx-auto flex gap-6">
-            <Link href="/admin" className="hover:text-yellow-300 font-semibold">
-              📺 Admin CMS
-            </Link>
-            <Link href="/operator" className="hover:text-yellow-300 font-semibold">
-              📞 Operator Antrian
-            </Link>
-          </div>
-        </nav>
-        <main className="container mx-auto p-6">
-          {children}
-        </main>
+    <html lang="id">
+      <body className={`${inter.className} bg-slate-50 text-slate-900 antialiased`}>
+        <I18nProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </I18nProvider>
       </body>
     </html>
-  )
+  );
 }

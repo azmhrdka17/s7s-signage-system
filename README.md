@@ -13,37 +13,119 @@ s7s-signage-system/
 
 ## 🚀 Cara Menjalankan
 
-### 1. Setup Backend (NestJS)
+### Quick Start (Development)
 
+**Otomatis (Windows):**
+```bash
+# Setup sekali
+setup-all.bat
+
+# Jalankan semua services
+start-all.bat
+```
+
+**Manual:**
+
+1. **Setup Backend (NestJS)**
 ```bash
 cd backend
 npm install
 npx prisma generate
-npx prisma migrate dev --name init
+npx prisma db push
+npx prisma db seed
 npm run start:dev
 ```
+Backend: **http://localhost:3001**
 
-Backend akan berjalan di **http://localhost:3001**
-
-### 2. Setup Frontend Admin (Next.js)
-
+2. **Setup Frontend Admin (Next.js)**
 ```bash
 cd frontend-admin
 npm install
 npm run dev
 ```
+Admin CMS: **http://localhost:3000**
 
-Admin CMS akan berjalan di **http://localhost:3000**
-
-### 3. Setup Web Player (React)
-
+3. **Setup Web Player (React)**
 ```bash
 cd web-player
 npm install
 npm run dev
 ```
+Web Player: **http://localhost:5173**
 
-Web Player akan berjalan di **http://localhost:3002**
+---
+
+## 🌐 Production Deployment
+
+### **Option 1: Vercel + Railway (Recommended - Paling Mudah!)**
+
+Deploy dalam **20-30 menit** tanpa perlu setup server manual:
+
+```bash
+# 1. Push to GitHub
+git push origin main
+
+# 2. Deploy backend to Railway
+# - Connect GitHub repo
+# - Add MySQL database
+# - Add environment variables
+# - Auto-deploy!
+
+# 3. Deploy frontend to Vercel
+# - Import GitHub repo
+# - Add environment variables
+# - Auto-deploy!
+```
+
+**📖 Dokumentasi:**
+- **[DEPLOYMENT_VERCEL_RAILWAY.md](./DEPLOYMENT_VERCEL_RAILWAY.md)** - Complete guide
+- **[DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md](./DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md)** - Quick checklist
+
+**Keuntungan:**
+- ✅ Paling mudah (no server management)
+- ✅ Auto HTTPS/SSL
+- ✅ Auto-deploy from Git
+- ✅ Free tier available ($0-10/month)
+- ✅ Global CDN
+- ✅ Built-in monitoring
+
+**Requirements:**
+- GitHub account
+- Vercel account (free)
+- Railway account ($5 credit/month free)
+
+**Deployment time:** 20-30 minutes
+
+---
+
+### **Option 2: Ubuntu VPS (For Full Control)**
+
+Automated deployment scripts untuk Ubuntu server:
+
+```bash
+# 1. Setup server infrastructure
+sudo ./deploy-setup.sh
+
+# 2. Deploy application
+sudo ./deploy-app.sh
+```
+
+**📖 Dokumentasi:**
+- **[DEPLOYMENT_SCRIPTS.md](./DEPLOYMENT_SCRIPTS.md)** - Automated deployment (3 steps)
+- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Manual deployment guide
+
+**Keuntungan:**
+- ✅ Full control over infrastructure
+- ✅ Self-hosted database
+- ✅ No vendor lock-in
+- ✅ Customizable everything
+
+**Requirements:**
+- Ubuntu 22.04 LTS
+- 3 subdomains pointing to server IP
+- Root/sudo access
+
+**Deployment time:** ~30 minutes (fully automated)
 
 ## 📺 Cara Menggunakan
 
