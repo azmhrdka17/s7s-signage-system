@@ -1,2 +1,0 @@
-This is a test image file for upload testing.
-Created for TASK-2-02 and TASK-2-03 completion.

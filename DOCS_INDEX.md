@@ -186,11 +186,10 @@ For those who need full control with VPS:
 - [INSTALLATION_CHECKLIST.md](INSTALLATION_CHECKLIST.md) - Verification tests
 
 ### 🚀 Deployment
-- [DEPLOYMENT_VERCEL_RAILWAY.md](DEPLOYMENT_VERCEL_RAILWAY.md) - **RECOMMENDED!** Vercel + Railway (easiest, 20 min)
-- [DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md](DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md) - Quick checklist format
+- [DEPLOYMENT_RENDER_VERCEL.md](DEPLOYMENT_RENDER_VERCEL.md) - **RECOMMENDED!** Render + Vercel (easiest, free, 30 min)
 - [DEPLOYMENT_SCRIPTS.md](DEPLOYMENT_SCRIPTS.md) - Ubuntu VPS automated (30 min)
 - [DEPLOYMENT.md](DEPLOYMENT.md) - Manual deployment guide
-- [DEPLOYMENT_AUTOMATION_COMPLETE.md](DEPLOYMENT_AUTOMATION_COMPLETE.md) - Automation technical details
+- [DEPLOYMENT_LAN.md](DEPLOYMENT_LAN.md) - Local network deployment
 - [ARCHITECTURE.md](ARCHITECTURE.md) - Deployment architecture section
 
 ### 📊 Features & Specs
@@ -219,7 +218,7 @@ For those who need full control with VPS:
 → [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
 
 **...deploy to production**
-→ [DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md](DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md) (easiest, 20 min) or [DEPLOYMENT_SCRIPTS.md](DEPLOYMENT_SCRIPTS.md) (VPS, 30 min) or [DEPLOYMENT.md](DEPLOYMENT.md) (manual, 2-3 hours)
+→ [DEPLOYMENT_RENDER_VERCEL.md](DEPLOYMENT_RENDER_VERCEL.md) (easiest, free, 30 min) or [DEPLOYMENT_SCRIPTS.md](DEPLOYMENT_SCRIPTS.md) (VPS, 30 min) or [DEPLOYMENT.md](DEPLOYMENT.md) (manual, 2-3 hours)
 
 **...test the system**
 → [TESTING.md](TESTING.md)
@@ -270,18 +269,20 @@ For those who need full control with VPS:
 
 ### Path 3: System Admin (Need to deploy)
 
-**🆕 Option A: Vercel + Railway (Easiest - RECOMMENDED)**
+**🆕 Option A: Render + Vercel (Easiest - RECOMMENDED)**
 ```
 1. README.md (10 min) - Overview
-2. DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md (10 min) - Review checklist
-3. Create accounts (5 min) - GitHub, Vercel, Railway
-4. Deploy backend to Railway (10 min) - Connect repo, add MySQL
-5. Deploy frontend to Vercel (5 min) - Import repo, add env vars
-6. Verify deployment (5 min) - Test all URLs
+2. DEPLOYMENT_RENDER_VERCEL.md (10 min) - Review guide
+3. Create accounts (5 min) - Render, Aiven, Vercel (all free)
+4. Deploy database to Aiven (5 min) - MySQL 1GB free
+5. Deploy backend to Render (10 min) - Connect repo, add env vars
+6. Deploy frontend to Vercel (5 min) - Import repo, add env vars
+7. Verify deployment (5 min) - Test all URLs
 ```
-**Total Time:** ~45 minutes (mostly waiting for builds)
+**Total Time:** ~50 minutes (mostly waiting for builds)
+**Cost:** $0/month forever ✅
 
-**🆕 Option B: Ubuntu VPS Automated (For Full Control)**
+**Option B: Ubuntu VPS Automated (For Full Control)**
 ```
 1. README.md (10 min) - Overview
 2. DEPLOYMENT_SCRIPTS.md (20 min) - Review automation guide
@@ -291,6 +292,7 @@ For those who need full control with VPS:
 6. TESTING.md (20 min) - Verify deployment
 ```
 **Total Time:** ~1.5 hours
+**Cost:** $10-20/month
 
 **Option C: Manual Deployment (Traditional)**
 ```
@@ -301,6 +303,7 @@ For those who need full control with VPS:
 5. DEPLOYMENT.md > Monitoring (20 min) - Setup monitoring
 ```
 **Total Time:** ~2-3 hours
+**Cost:** $10-20/month
 
 ---
 
@@ -327,9 +330,8 @@ For those who need full control with VPS:
 | ARCHITECTURE.md | ~600 | System design | Architects, Devs |
 | DEPLOYMENT.md | ~550 | Production guide (manual) | DevOps |
 | DEPLOYMENT_SCRIPTS.md | ~850 | Ubuntu VPS automated | DevOps |
-| DEPLOYMENT_VERCEL_RAILWAY.md | ~1,200 | **NEW!** Vercel + Railway guide | DevOps |
-| DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md | ~350 | Quick checklist format | DevOps |
-| DEPLOYMENT_AUTOMATION_COMPLETE.md | ~400 | Automation technical details | DevOps |
+| DEPLOYMENT_RENDER_VERCEL.md | ~800 | **NEW!** Render + Vercel free guide | DevOps |
+| DEPLOYMENT_LAN.md | ~200 | Local network deployment | DevOps |
 | TESTING.md | ~650 | Testing guide | QA, Devs |
 | VISUAL_GUIDE.md | ~400 | Diagrams & visuals | All |
 | PROJECT_SUMMARY.md | ~300 | Project overview | All |
@@ -339,7 +341,7 @@ For those who need full control with VPS:
 | **Scripts** | - | - | - |
 | deploy-setup.sh | ~240 | Server setup script | DevOps (VPS) |
 | deploy-app.sh | ~190 | App deployment script | DevOps (VPS) |
-| **TOTAL** | **~8,100 lines** | - | - |
+| **TOTAL** | **~6,200 lines** | - | - |
 
 ---
 
@@ -473,22 +475,26 @@ If you find errors or unclear sections:
 - [x] LICENSE - ✅ Complete
 - [x] DOCS_INDEX.md - ✅ Complete (this file)
 - [x] DEPLOYMENT_SCRIPTS.md - ✅ Complete
-- [x] DEPLOYMENT_AUTOMATION_COMPLETE.md - ✅ Complete
-- [x] DEPLOYMENT_VERCEL_RAILWAY.md - ✅ Complete (NEW!)
-- [x] DEPLOYMENT_VERCEL_RAILWAY_CHECKLIST.md - ✅ Complete (NEW!)
+- [x] DEPLOYMENT_RENDER_VERCEL.md - ✅ Complete (NEW!)
 - [x] deploy-setup.sh - ✅ Complete
 - [x] deploy-app.sh - ✅ Complete
 
-**Status:** 📗 **ALL DOCUMENTATION COMPLETE + MULTIPLE DEPLOYMENT OPTIONS**
+**Status:** 📗 **CLEANED UP & PRODUCTION READY**
+
+**Cleanup Summary:**
+- 🗑️ Deleted 51 obsolete files (task notes, progress tracking, old deployment guides)
+- 🗑️ Deleted entire /specs folder (30 files)
+- ✅ Kept only essential 15 documentation files
+- ✅ Project is now lean and clean!
 
 ---
 
 **Last Updated:** November 16, 2026  
-**Version:** 1.2.0 (Added Vercel + Railway deployment)  
-**Total Docs:** 17 files + 2 scripts  
-**Total Pages:** ~90+ printed pages equivalent
+**Version:** 2.0.0 (Cleaned up, Render deployment added)  
+**Total Docs:** 15 essential files  
+**Total Pages:** ~40 printed pages equivalent
 
 **Deployment Options:**
-- ⭐ **Easiest:** Vercel + Railway (20 min, $0-10/month)
+- ⭐ **Easiest:** Render + Vercel (20 min, $0/month, free forever)
 - ⭐ **Full Control:** Ubuntu VPS automated (30 min, $10-20/month)
 - ⚠️ **Manual:** Ubuntu VPS manual (2-3 hours)
