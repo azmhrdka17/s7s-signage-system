@@ -1,5 +1,5 @@
-// Prisma Schema - S7S Digital Signage CMS (MySQL 8.0+)
-// TASK-1-01: Create Prisma Schema (18 tables)
+// Prisma Schema - S7S Digital Signage CMS (PostgreSQL)
+// Updated for Render.com deployment (PostgreSQL free tier)
 // Generated: 2024-11-19
 
 generator client {
@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -233,7 +233,7 @@ model MediaAsset {
   storageKey  String    @map("storage_key") @db.VarChar(500) // Storage key (not full URL)
   url         String?   @db.VarChar(1000) // Full URL (for CDN/S3) or relative path
   mimetype    String    @db.VarChar(100)
-  sizeBytes   BigInt    @map("size_bytes")
+  sizeBytes   Int       @map("size_bytes") // Integer for PostgreSQL compatibility
   durationSec Int?      @map("duration_sec") // For video only
   description String?   @db.Text
   tags        String?   @db.VarChar(500) // Comma-separated tags
