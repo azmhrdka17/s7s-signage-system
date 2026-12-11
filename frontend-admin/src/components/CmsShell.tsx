@@ -107,7 +107,7 @@ export function CmsShell({
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 ${
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-56 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -147,7 +147,7 @@ export function CmsShell({
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{t(item.labelKey)}</span>
+                <span className="truncate">{t(item.labelKey)}</span>
               </Link>
             );
           })}
