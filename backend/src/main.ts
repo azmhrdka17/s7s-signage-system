@@ -35,8 +35,13 @@ async function bootstrap() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Allow all origins if CORS_ORIGINS is '*' or empty
+  const corsOrigin = process.env.CORS_ORIGINS === '*' 
+    ? true 
+    : (corsOrigins.length > 0 ? corsOrigins : true);
+
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : true,
+    origin: corsOrigin,
     credentials: true,
   });
 
