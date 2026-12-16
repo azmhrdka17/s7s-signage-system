@@ -1,3 +1,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Force sidebar width fix */
+aside.fixed.lg\:static {
+  width: 14rem !important; /* 224px = w-56 */
+}
+
+/* Force truncate menu text */
+aside nav a span {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
