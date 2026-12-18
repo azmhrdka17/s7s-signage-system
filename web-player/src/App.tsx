@@ -15,7 +15,7 @@ function App() {
 
   useEffect(() => {
     // Load initial config from API
-    fetch(`${API_URL}/api/v1/signage/${CLIENT_ID}`)
+    fetch(`${API_URL}/api/signage/${CLIENT_ID}`)
       .then(async (res) => {
         if (!res.ok) {
           const text = await res.text();
