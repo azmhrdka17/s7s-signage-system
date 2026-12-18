@@ -134,5 +134,18 @@ export async function apiFetch<T = any>(
     throw new ApiError(res.status, msg, json);
   }
 
+  // Auto-unwrap common response patterns from backend
+  // Backend often returns {data: T} or {items: T} instead of T directly
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    // If response has 'data' property, unwrap it
+    if ('data' in json && Object.keys(json).length <= 2) {
+      return json.data as T;
+    }
+    // If response has 'items' property (settings endpoint), unwrap it
+    if ('items' in json && Array.isArray(json.items)) {
+      return json.items as T;
+    }
+  }
+
   return json as T;
 }

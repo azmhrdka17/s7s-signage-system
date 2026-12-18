@@ -32,9 +32,9 @@ export default function SettingsPage() {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const response = await apiFetch<{ items: Omit<Setting, 'id'>[] }>('/api/v1/settings');
-      // Backend returns 'key', but frontend uses 'id'
-      const data = response.items.map(item => ({
+      const items = await apiFetch<Array<{key: string; value: string; scope: string; description?: string}>>('/api/v1/settings');
+      // Backend uses 'key', frontend uses 'id'
+      const data = items.map(item => ({
         ...item,
         id: item.key
       }));
