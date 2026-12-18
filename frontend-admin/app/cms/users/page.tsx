@@ -96,8 +96,10 @@ export default function UsersPage() {
 
   const fetchRoles = async () => {
     try {
-      const response = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
-      setRoles(response.data);
+      const response = await apiFetch<Role[] | { data: Role[]; meta?: any }>('/api/v1/roles');
+      // Backend might return array directly OR {data: [], meta: {}}
+      const rolesData = Array.isArray(response) ? response : response.data;
+      setRoles(rolesData || []);
     } catch (err) {
       console.error(err);
     }

@@ -65,8 +65,10 @@ export default function RolesPage() {
   const fetchRoles = async () => {
     setLoading(true);
     try {
-      const response = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
-      setRoles(response.data);
+      const response = await apiFetch<Role[] | { data: Role[]; meta?: any }>('/api/v1/roles');
+      // Backend might return array directly OR {data: [], meta: {}}
+      const rolesData = Array.isArray(response) ? response : response.data;
+      setRoles(rolesData || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -78,15 +80,16 @@ export default function RolesPage() {
     try {
       // Backend doesn't have /api/v1/permissions endpoint
       // Get all permissions from roles instead
-      const rolesResponse = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
+      const response = await apiFetch<Role[] | { data: Role[]; meta?: any }>('/api/v1/roles');
       
-      // Safety check: ensure data exists and is array
-      if (!rolesResponse.data || !Array.isArray(rolesResponse.data)) {
-        console.error('Invalid roles response:', rolesResponse);
+      // Backend might return array directly OR {data: [], meta: {}}
+      const roles = Array.isArray(response) ? response : (response.data || []);
+      
+      // Safety check: ensure roles is array
+      if (!Array.isArray(roles) || roles.length === 0) {
+        console.error('Invalid roles response:', response);
         return;
       }
-      
-      const roles = rolesResponse.data;
       
       // Fetch each role detail to get permissions
       const allPermissions: Permission[] = [];
