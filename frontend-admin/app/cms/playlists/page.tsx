@@ -122,8 +122,8 @@ export default function PlaylistsPage() {
 
   async function fetchAvailableMedia() {
     try {
-      const res = await apiFetch<{ data: MediaAsset[]; total: number }>(`/api/v1/media?limit=100`);
-      setAvailableMedia(res.data);
+      const data = await apiFetch<MediaAsset[]>(`/api/v1/media?limit=100`);
+      setAvailableMedia(data);
     } catch (err) {
       console.error('Failed to fetch media:', err);
     }

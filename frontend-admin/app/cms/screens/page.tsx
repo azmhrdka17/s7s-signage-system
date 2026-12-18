@@ -93,8 +93,8 @@ export default function ScreensPage() {
 
   const fetchLayouts = async () => {
     try {
-      const data = await apiFetch<{ data: Layout[] }>('/api/v1/layouts?limit=100&publishedOnly=true');
-      setLayouts(data.data);
+      const data = await apiFetch<Layout[]>('/api/v1/layouts?limit=100&publishedOnly=true');
+      setLayouts(data);
     } catch (err) {
       console.error(err);
     }
