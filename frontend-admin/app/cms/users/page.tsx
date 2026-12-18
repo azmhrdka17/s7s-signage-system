@@ -85,8 +85,8 @@ export default function UsersPage() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<User[]>('/api/v1/users');
-      setUsers(data);
+      const response = await apiFetch<{ data: User[] }>('/api/v1/users');
+      setUsers(response.data);
     } catch (err) {
       console.error(err);
     } finally {

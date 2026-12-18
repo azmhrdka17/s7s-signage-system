@@ -32,7 +32,12 @@ export default function SettingsPage() {
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Setting[]>('/api/v1/settings');
+      const response = await apiFetch<{ items: Omit<Setting, 'id'>[] }>('/api/v1/settings');
+      // Backend returns 'key', but frontend uses 'id'
+      const data = response.items.map(item => ({
+        ...item,
+        id: item.key
+      }));
       setSettings(data);
       const initial: Record<string, string> = {};
       data.forEach((s) => {
