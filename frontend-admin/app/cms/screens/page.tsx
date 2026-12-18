@@ -82,8 +82,8 @@ export default function ScreensPage() {
   const fetchScreens = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Screen[]>('/api/v1/screens');
-      setScreens(data);
+      const response = await apiFetch<{ data: Screen[]; meta?: any }>('/api/v1/screens');
+      setScreens(response.data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -93,8 +93,8 @@ export default function ScreensPage() {
 
   const fetchLayouts = async () => {
     try {
-      const data = await apiFetch<Layout[]>('/api/v1/layouts?limit=100&publishedOnly=true');
-      setLayouts(data);
+      const response = await apiFetch<{ data: Layout[]; meta?: any }>('/api/v1/layouts?limit=100&publishedOnly=true');
+      setLayouts(response.data);
     } catch (err) {
       console.error(err);
     }

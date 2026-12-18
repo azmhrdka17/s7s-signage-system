@@ -65,8 +65,8 @@ export default function RolesPage() {
   const fetchRoles = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<Role[]>('/api/v1/roles');
-      setRoles(data);
+      const response = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
+      setRoles(response.data);
     } catch (err) {
       console.error(err);
     } finally {

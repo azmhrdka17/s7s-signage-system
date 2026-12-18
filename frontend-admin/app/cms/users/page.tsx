@@ -85,8 +85,8 @@ export default function UsersPage() {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const data = await apiFetch<User[]>('/api/v1/users');
-      setUsers(data);
+      const response = await apiFetch<{ data: User[]; meta?: any }>('/api/v1/users');
+      setUsers(response.data);
     } catch (err) {
       console.error(err);
     } finally {
@@ -96,8 +96,8 @@ export default function UsersPage() {
 
   const fetchRoles = async () => {
     try {
-      const data = await apiFetch<Role[]>('/api/v1/roles');
-      setRoles(data);
+      const response = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
+      setRoles(response.data);
     } catch (err) {
       console.error(err);
     }
