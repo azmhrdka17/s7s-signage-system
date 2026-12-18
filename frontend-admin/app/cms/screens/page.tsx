@@ -70,9 +70,9 @@ export default function ScreensPage() {
   const [token, setToken] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const canCreate = hasPermission('screen:create');
-  const canUpdate = hasPermission('screen:update');
-  const canDelete = hasPermission('screen:delete');
+  const canCreate = hasPermission('screen:create') || hasPermission('screen:manage');
+  const canUpdate = hasPermission('screen:update') || hasPermission('screen:manage');
+  const canDelete = hasPermission('screen:delete') || hasPermission('screen:manage');
 
   useEffect(() => {
     fetchScreens();
