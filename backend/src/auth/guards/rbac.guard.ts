@@ -60,13 +60,28 @@ export class RbacGuard implements CanActivate {
     }
 
     const userPermissions = await this.loadUserPermissions(user.userId);
+    
+    // Fallback: If user has 'resource:manage', grant all 'resource:*' permissions
+    const managedResources = userPermissions
+      .filter((p) => p.endsWith(':manage'))
+      .map((p) => p.split(':')[0]);
+    
+    const effectivePermissions = new Set([...userPermissions]);
+    for (const resource of managedResources) {
+      requiredPermissions.forEach((required) => {
+        if (required.startsWith(`${resource}:`)) {
+          effectivePermissions.add(required);
+        }
+      });
+    }
+    
     const hasAllPermissions = requiredPermissions.every((permission) =>
-      userPermissions.includes(permission),
+      effectivePermissions.has(permission),
     );
 
     if (!hasAllPermissions) {
       const missing = requiredPermissions.filter(
-        (p) => !userPermissions.includes(p),
+        (p) => !effectivePermissions.has(p),
       );
       throw new ForbiddenException({
         message: `Insufficient permissions. Missing: ${missing.join(', ')}`,
