@@ -26,7 +26,18 @@ interface User {
   isActive: boolean;
   locale?: string;
   createdAt: string;
-  roles: Array<{ id: string; name: string }>;
+  roles: Array<{ 
+    userId: string;
+    roleId: string;
+    createdAt: string;
+    role: { 
+      id: string; 
+      name: string;
+      description?: string;
+      isSystem?: boolean;
+      isActive?: boolean;
+    } 
+  }>;
 }
 
 interface Role {
@@ -113,7 +124,7 @@ export default function UsersPage() {
       email: user.email,
       name: user.name,
       password: '',
-      roleIds: user.roles.map((r) => r.id),
+      roleIds: user.roles.map((r) => r.role.id), // Fix: access nested role.id
       mustChangePassword: false,
     });
     setError('');
@@ -289,12 +300,12 @@ export default function UsersPage() {
                       <td className="py-3 px-3 text-slate-700">{user.email}</td>
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap gap-1">
-                          {user.roles.map((role) => (
+                          {user.roles.map((userRole) => (
                             <span
-                              key={role.id}
+                              key={userRole.roleId}
                               className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-700"
                             >
-                              {role.name}
+                              {userRole.role.name}
                             </span>
                           ))}
                         </div>
