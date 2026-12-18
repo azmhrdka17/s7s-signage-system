@@ -137,18 +137,13 @@ export async function apiFetch<T = any>(
   // Auto-unwrap common response patterns from backend
   // Backend often returns {data: T} or {items: T} instead of T directly
   if (json && typeof json === 'object' && !Array.isArray(json)) {
-    // If response has 'meta', keep the whole object (pagination responses)
-    if ('meta' in json) {
-      return json as T;
-    }
-    // If response has 'data' property (and no meta), unwrap it
-    if ('data' in json && Object.keys(json).length <= 2) {
-      return json.data as T;
-    }
-    // If response has 'items' property (settings endpoint), unwrap it
+    // SPECIAL CASE: Settings endpoint has both 'data' and 'items'
+    // We want 'items' array, not 'data' object
     if ('items' in json && Array.isArray(json.items)) {
       return json.items as T;
     }
+    // For all other responses, return as-is
+    // Let each page handle {data: T, meta: ...} structure themselves
   }
 
   return json as T;
