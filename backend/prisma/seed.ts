@@ -47,6 +47,9 @@ const PERMISSIONS = [
 
   // Screens
   { name: 'screen:read', category: 'screen', description: 'View screens' },
+  { name: 'screen:create', category: 'screen', description: 'Create screens and generate pairing codes' },
+  { name: 'screen:update', category: 'screen', description: 'Update screen details' },
+  { name: 'screen:delete', category: 'screen', description: 'Delete screens' },
   { name: 'screen:manage', category: 'screen', description: 'Pair, assign layouts, configure screens' },
 
   // Advertising & Scheduling
