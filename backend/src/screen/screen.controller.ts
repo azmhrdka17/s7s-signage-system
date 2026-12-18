@@ -45,7 +45,7 @@ export class ScreenController {
    * For bulk registration or admin setup
    */
   @Post()
-  @RequirePermissions('screen.create')
+  @RequirePermissions('screen:create')
   async createScreen(@Body() dto: CreateScreenDto, @CurrentUser() user: any) {
     return this.screenService.createScreen(user.tenantId, dto);
   }
@@ -55,7 +55,7 @@ export class ScreenController {
    * Rate limited: 5 requests per minute per IP
    */
   @Post('pairing-code')
-  @RequirePermissions('screen.create')
+  @RequirePermissions('screen:create')
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5/min
   async generatePairingCode(@CurrentUser() user: any) {
     return this.screenService.generatePairingCode(user.tenantId);
@@ -84,7 +84,7 @@ export class ScreenController {
    * Get single screen
    */
   @Get(':id')
-  @RequirePermissions('screen.read')
+  @RequirePermissions('screen:read')
   async getScreen(@Param('id') id: string, @CurrentUser() user: any) {
     return this.screenService.getScreen(id, user.tenantId);
   }
@@ -93,7 +93,7 @@ export class ScreenController {
    * Update screen metadata (name, code, group, location, layout)
    */
   @Put(':id')
-  @RequirePermissions('screen.update')
+  @RequirePermissions('screen:update')
   async updateScreen(
     @Param('id') id: string,
     @Body() dto: UpdateScreenDto,
@@ -106,7 +106,7 @@ export class ScreenController {
    * Assign layout to screen (shortcut endpoint)
    */
   @Put(':id/layout')
-  @RequirePermissions('screen.update')
+  @RequirePermissions('screen:update')
   async assignLayout(
     @Param('id') id: string,
     @Body('layoutId') layoutId: string,
@@ -119,7 +119,7 @@ export class ScreenController {
    * Delete screen (unpair)
    */
   @Delete(':id')
-  @RequirePermissions('screen.delete')
+  @RequirePermissions('screen:delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteScreen(@Param('id') id: string, @CurrentUser() user: any) {
     await this.screenService.deleteScreen(id, user.tenantId);
