@@ -30,10 +30,19 @@ export class SignageService {
 
     // If no queue slots exist, create default 5 slots
     if (queueSlots.length === 0) {
+      // Get first active tenant (dynamic, not hardcoded)
+      const tenant = await this.prisma.tenant.findFirst({
+        where: { isActive: true },
+      });
+
+      if (!tenant) {
+        throw new Error('No active tenant found. Please run seed script.');
+      }
+
       await Promise.all([
         this.prisma.queueSlot.create({
           data: {
-            tenantId: 'DEFAULT',
+            tenantId: tenant.id,
             clientId,
             slotNumber: 1,
             loketName: 'Loket 1',
@@ -42,7 +51,7 @@ export class SignageService {
         }),
         this.prisma.queueSlot.create({
           data: {
-            tenantId: 'DEFAULT',
+            tenantId: tenant.id,
             clientId,
             slotNumber: 2,
             loketName: 'Loket 2',
@@ -51,7 +60,7 @@ export class SignageService {
         }),
         this.prisma.queueSlot.create({
           data: {
-            tenantId: 'DEFAULT',
+            tenantId: tenant.id,
             clientId,
             slotNumber: 3,
             loketName: 'Loket 3',
@@ -60,7 +69,7 @@ export class SignageService {
         }),
         this.prisma.queueSlot.create({
           data: {
-            tenantId: 'DEFAULT',
+            tenantId: tenant.id,
             clientId,
             slotNumber: 4,
             loketName: 'Loket 4',
@@ -69,7 +78,7 @@ export class SignageService {
         }),
         this.prisma.queueSlot.create({
           data: {
-            tenantId: 'DEFAULT',
+            tenantId: tenant.id,
             clientId,
             slotNumber: 5,
             loketName: 'Loket 5',
