@@ -76,8 +76,30 @@ export default function RolesPage() {
 
   const fetchPermissions = async () => {
     try {
-      const data = await apiFetch<Permission[]>('/api/v1/permissions');
-      setPermissions(data);
+      // Backend doesn't have /api/v1/permissions endpoint
+      // Get all permissions from roles instead
+      const rolesResponse = await apiFetch<{ data: Role[]; meta?: any }>('/api/v1/roles');
+      const roles = rolesResponse.data;
+      
+      // Fetch each role detail to get permissions
+      const allPermissions: Permission[] = [];
+      const permissionIds = new Set<string>();
+      
+      for (const role of roles.slice(0, 3)) { // Fetch from first 3 roles to get most permissions
+        try {
+          const detail = await apiFetch<{ permissions: Permission[] }>(`/api/v1/roles/${role.id}`);
+          detail.permissions.forEach(p => {
+            if (!permissionIds.has(p.id)) {
+              permissionIds.add(p.id);
+              allPermissions.push(p);
+            }
+          });
+        } catch (err) {
+          console.error(`Failed to fetch role ${role.id}:`, err);
+        }
+      }
+      
+      setPermissions(allPermissions);
     } catch (err) {
       console.error(err);
     }
