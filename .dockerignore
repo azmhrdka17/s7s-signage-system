@@ -1,0 +1,9 @@
+node_modules
+dist
+*.log
+.env
+.git
+frontend-admin
+admin-cms
+web-player
+*.md

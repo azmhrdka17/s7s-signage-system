@@ -6,8 +6,12 @@ WORKDIR /app
 # Install OpenSSL (required by Prisma)
 RUN apk add --no-cache openssl libc6-compat
 
-# Copy everything
-COPY . .
+# Copy backend files only
+COPY backend/package*.json ./
+COPY backend/prisma ./prisma/
+COPY backend/nest-cli.json ./
+COPY backend/tsconfig*.json ./
+COPY backend/src ./src/
 
 # Install ALL dependencies (dev + prod)
 RUN npm ci
