@@ -75,7 +75,7 @@ export class ScreenController {
    * List all screens for tenant
    */
   @Get()
-  @RequirePermissions('screen.read')
+  @RequirePermissions('screen:read')
   async listScreens(@CurrentUser() user: any) {
     return this.screenService.listScreens(user.tenantId);
   }
