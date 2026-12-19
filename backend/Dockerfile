@@ -1,20 +1,16 @@
-# Build stage
-FROM node:20-alpine AS builder
+# Single stage build (simpler for debugging)
+FROM node:20-alpine
 
 WORKDIR /app
 
 # Install OpenSSL (required by Prisma)
-RUN apk add --no-cache openssl
+RUN apk add --no-cache openssl libc6-compat
 
-# Copy package files
-COPY package*.json ./
-COPY prisma ./prisma/
-
-# Install dependencies
-RUN npm ci
-
-# Copy source code
+# Copy everything
 COPY . .
+
+# Install ALL dependencies (dev + prod)
+RUN npm ci
 
 # Generate Prisma Client
 RUN npx prisma generate
@@ -22,24 +18,8 @@ RUN npx prisma generate
 # Build application
 RUN npm run build
 
-# Production stage
-FROM node:20-alpine
-
-WORKDIR /app
-
-# Install OpenSSL (required by Prisma at runtime)
-RUN apk add --no-cache openssl
-
-# Copy package files
-COPY package*.json ./
-COPY prisma ./prisma/
-
-# Install production dependencies only
-RUN npm ci --only=production
-
-# Copy built application from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+# List dist folder to verify build worked
+RUN ls -la dist/
 
 # Expose port
 EXPOSE 3000
