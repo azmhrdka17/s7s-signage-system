@@ -137,16 +137,28 @@ export default function ScreensPage() {
 
     try {
       if (modalMode === 'create') {
+        // Filter out empty activeLayoutId
+        const payload = { ...formData };
+        if (!payload.activeLayoutId) {
+          delete payload.activeLayoutId;
+        }
+        
         const response = await apiFetch<{ screen: any; token: string }>('/api/v1/screens', {
           method: 'POST',
-          body: JSON.stringify(formData),
+          body: JSON.stringify(payload),
         });
         setToken(response.token); // Show token once
         fetchScreens();
       } else if (editingId) {
+        // Filter out empty activeLayoutId
+        const payload = { ...formData };
+        if (!payload.activeLayoutId) {
+          delete payload.activeLayoutId;
+        }
+        
         await apiFetch(`/api/v1/screens/${editingId}`, {
           method: 'PUT',
-          body: JSON.stringify(formData),
+          body: JSON.stringify(payload),
         });
         setModalOpen(false);
         fetchScreens();
