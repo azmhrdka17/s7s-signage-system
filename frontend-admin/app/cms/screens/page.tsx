@@ -138,7 +138,7 @@ export default function ScreensPage() {
     try {
       if (modalMode === 'create') {
         // Filter out empty activeLayoutId
-        const payload = { ...formData };
+        const payload: any = { ...formData };
         if (!payload.activeLayoutId) {
           delete payload.activeLayoutId;
         }
@@ -151,7 +151,7 @@ export default function ScreensPage() {
         fetchScreens();
       } else if (editingId) {
         // Filter out empty activeLayoutId
-        const payload = { ...formData };
+        const payload: any = { ...formData };
         if (!payload.activeLayoutId) {
           delete payload.activeLayoutId;
         }
