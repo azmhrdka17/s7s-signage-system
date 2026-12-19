@@ -69,7 +69,9 @@ export class RbacGuard implements CanActivate {
     const effectivePermissions = new Set([...userPermissions]);
     for (const resource of managedResources) {
       requiredPermissions.forEach((required) => {
-        if (required.startsWith(`${resource}:`)) {
+        // Handle both colon and dot notation for compatibility
+        const reqResource = required.includes(':') ? required.split(':')[0] : required.split('.')[0];
+        if (reqResource === resource) {
           effectivePermissions.add(required);
         }
       });
