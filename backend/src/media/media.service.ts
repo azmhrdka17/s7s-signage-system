@@ -42,7 +42,7 @@ export class MediaService {
    * Upload media file
    */
   async upload(
-    file: Express.Multer.File,
+    file: any, // Express.Multer.File
     dto: UploadMediaDto,
     tenantId: string,
     userId: string,

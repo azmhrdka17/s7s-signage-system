@@ -51,7 +51,7 @@ export class MediaController {
         ],
       }),
     )
-    file: Express.Multer.File,
+    file: any, // Express.Multer.File
     @Body() dto: UploadMediaDto,
     @CurrentUser() user: any,
   ) {
