@@ -16,10 +16,10 @@ RUN npm ci
 RUN npx prisma generate
 
 # Build application
-RUN npm run build
+RUN npm run build || (echo "Build failed!" && exit 1)
 
-# List dist folder to verify build worked
-RUN ls -la dist/
+# Debug: Check what's in dist/
+RUN echo "Contents of dist folder:" && ls -la dist/ && echo "Contents of src folder:" && ls -la src/
 
 # Expose port
 EXPOSE 3000
