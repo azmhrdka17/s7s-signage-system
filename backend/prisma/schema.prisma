@@ -237,7 +237,7 @@ model MediaAsset {
   durationSec Int?      @map("duration_sec") // For video only
   description String?   @db.Text
   tags        String?   @db.VarChar(500) // Comma-separated tags
-  uploadedBy  String    @map("uploaded_by") @db.VarChar(36) // User ID
+  uploadedBy  String?   @map("uploaded_by") @db.VarChar(36) // User ID (optional for system uploads)
   deletedAt   DateTime? @map("deleted_at") // Soft delete
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
