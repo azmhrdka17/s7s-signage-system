@@ -43,6 +43,8 @@ export class PlaylistService {
     const playlist = await this.prisma.playlist.create({
       data: {
         name: dto.name,
+        description: dto.description,
+        isActive: dto.isActive ?? true,
         tenantId,
       },
       include: {
@@ -161,11 +163,14 @@ export class PlaylistService {
     // Check existence
     await this.findOne(id, tenantId);
 
+    const updateData: any = {};
+    if (dto.name !== undefined) updateData.name = dto.name;
+    if (dto.description !== undefined) updateData.description = dto.description;
+    if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
+
     const playlist = await this.prisma.playlist.update({
       where: { id },
-      data: {
-        name: dto.name,
-      },
+      data: updateData,
       include: {
         items: {
           include: {
