@@ -92,8 +92,12 @@ export async function apiFetch<T = any>(
     }
     if (!skipAuth) {
       const t = token ?? getStoredTokens()?.accessToken;
+      console.log('🔑 apiFetch token:', t ? `${t.substring(0, 20)}...` : 'NO TOKEN');
       if (t) {
         h.set('Authorization', `Bearer ${t}`);
+        console.log('✅ Authorization header set');
+      } else {
+        console.warn('⚠️ No token available for', path);
       }
     }
     return h;
