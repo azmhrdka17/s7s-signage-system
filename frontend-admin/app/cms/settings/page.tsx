@@ -60,7 +60,7 @@ export default function SettingsPage() {
       const updates = settings
         .filter((s) => editedValues[s.id] !== s.value)
         .map((s) => ({
-          id: s.id,
+          key: s.key,
           value: editedValues[s.id],
         }));
 
@@ -70,9 +70,9 @@ export default function SettingsPage() {
         return;
       }
 
-      await apiFetch('/api/v1/settings', {
+      await apiFetch('/api/v1/settings/bulk', {
         method: 'PUT',
-        body: JSON.stringify({ settings: updates }),
+        body: JSON.stringify({ items: updates }),
       });
 
       setSuccess(t('settings.saved'));
