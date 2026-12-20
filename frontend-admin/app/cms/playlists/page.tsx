@@ -92,9 +92,9 @@ export default function PlaylistsPage() {
   const [selectedMediaId, setSelectedMediaId] = useState('');
   const [itemDuration, setItemDuration] = useState(10);
 
-  const canCreate = hasPermission('playlist:create');
-  const canUpdate = hasPermission('playlist:update');
-  const canDelete = hasPermission('playlist:delete');
+  const canCreate = hasPermission('playlist:create') || hasPermission('playlist:manage');
+  const canUpdate = hasPermission('playlist:update') || hasPermission('playlist:manage');
+  const canDelete = hasPermission('playlist:delete') || hasPermission('playlist:manage');
 
   useEffect(() => {
     fetchPlaylists();
