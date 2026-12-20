@@ -232,8 +232,8 @@ export default function PlaylistsPage() {
       await apiFetch(`/api/v1/playlists/${selectedPlaylist.id}/items`, {
         method: 'POST',
         body: JSON.stringify({
-          mediaId: selectedMediaId,
-          durationSeconds: itemDuration,
+          mediaAssetId: selectedMediaId,
+          durationSec: itemDuration,
         }),
       });
       await fetchPlaylistItems(selectedPlaylist.id);
