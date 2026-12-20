@@ -83,9 +83,13 @@ export default function ScreensPage() {
     setLoading(true);
     try {
       const response = await apiFetch<{ data: Screen[]; meta?: any }>('/api/v1/screens');
+      console.log('🔍 Screens API Response:', response);
+      console.log('🔍 Screens data:', response.data);
+      console.log('🔍 Is array?:', Array.isArray(response.data));
       setScreens(Array.isArray(response.data) ? response.data : []);
+      console.log('✅ Screens set!', response.data?.length, 'screens');
     } catch (err) {
-      console.error(err);
+      console.error('❌ Fetch screens error:', err);
       setScreens([]);
     } finally {
       setLoading(false);
