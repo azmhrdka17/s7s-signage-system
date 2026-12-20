@@ -6,7 +6,10 @@ import { SignageConfig } from './types';
 // Read from environment variables or use defaults
 const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const API_URL = rawApiUrl.trim().replace(/\/+$/, '');
-const CLIENT_ID = (import.meta.env.VITE_CLIENT_ID || 'PRAMITHA').trim();
+
+// Support query parameter override: ?clientId=PRAMITHA-1
+const urlParams = new URLSearchParams(window.location.search);
+const CLIENT_ID = (urlParams.get('clientId') || import.meta.env.VITE_CLIENT_ID || 'PRAMITHA-1').trim();
 
 function App() {
   const [config, setConfig] = useState<SignageConfig | null>(null);
