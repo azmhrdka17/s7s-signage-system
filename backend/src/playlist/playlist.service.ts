@@ -113,8 +113,15 @@ export class PlaylistService {
       this.prisma.playlist.count({ where }),
     ]);
 
+    // Add computed fields
+    const playlistsWithMetadata = playlists.map((playlist) => ({
+      ...playlist,
+      itemCount: playlist.items.length,
+      totalDurationSeconds: playlist.items.reduce((sum, item) => sum + item.durationSec, 0),
+    }));
+
     return {
-      data: playlists,
+      data: playlistsWithMetadata,
       meta: {
         total,
         page,
