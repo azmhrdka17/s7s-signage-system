@@ -42,6 +42,7 @@ function App() {
     // Setup WebSocket connection
     const socketInstance = io(API_URL, {
       transports: ['websocket', 'polling'],
+      query: { clientId: CLIENT_ID },
     });
 
     setSocket(socketInstance);
