@@ -188,7 +188,10 @@ export default function LayoutEditorPage() {
           opacity: 1,
         },
         ...(zoneForm.mode === 'playlist' && { playlistId: zoneForm.playlistId }),
-        ...(zoneForm.mode === 'widget' && { widgetType: zoneForm.widgetType, widgetConfig: {} }),
+        ...(zoneForm.mode === 'widget' && { 
+          widgetType: zoneForm.widgetType, 
+          widgetConfig: zoneForm.widgetConfig || {} 
+        }),
       };
 
       if (modalMode === 'create') {
