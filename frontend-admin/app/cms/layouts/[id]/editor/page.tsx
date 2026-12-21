@@ -134,6 +134,7 @@ export default function LayoutEditorPage() {
       mode: 'empty',
       playlistId: '',
       widgetType: '',
+      widgetConfig: {},
     });
     setError('');
     setModalOpen(true);
@@ -160,6 +161,7 @@ export default function LayoutEditorPage() {
       mode,
       playlistId: zone.playlistId || '',
       widgetType: zone.widgetType || '',
+      widgetConfig: zone.widgetConfig || {},
     });
     setError('');
     setModalOpen(true);
