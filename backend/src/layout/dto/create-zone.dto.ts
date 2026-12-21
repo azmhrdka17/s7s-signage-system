@@ -1,4 +1,4 @@
-import { IsString, IsInt, Min, IsOptional, IsObject, ValidateIf } from 'class-validator';
+import { IsString, IsInt, IsNumber, Min, Max, IsOptional, IsObject, IsIn, ValidateIf } from 'class-validator';
 
 /**
  * DTO for creating layout zone
@@ -11,26 +11,40 @@ export class CreateZoneDto {
   @IsString()
   name: string; // e.g., "Header Zone", "Main Content"
 
-  @IsInt()
+  @IsNumber()
   @Min(0)
-  x: number; // Position X in pixels
+  @Max(100)
+  x: number; // Position X in percentage (0-100)
 
-  @IsInt()
+  @IsNumber()
   @Min(0)
-  y: number; // Position Y in pixels
+  @Max(100)
+  y: number; // Position Y in percentage (0-100)
 
-  @IsInt()
-  @Min(1)
-  width: number; // Width in pixels
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
+  width: number; // Width in percentage (0.1-100)
 
-  @IsInt()
-  @Min(1)
-  height: number; // Height in pixels
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
+  height: number; // Height in percentage (0.1-100)
 
   @IsInt()
   @Min(0)
   @IsOptional()
   zIndex?: number = 0; // Stacking order (higher = on top)
+
+  @IsString()
+  @IsIn(['rect', 'rounded', 'circle'])
+  @IsOptional()
+  shape?: string; // rect, rounded, circle
+
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  borderRadius?: number; // Border radius in pixels
 
   @IsObject()
   @IsOptional()

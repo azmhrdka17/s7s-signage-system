@@ -1,4 +1,4 @@
-import { IsString, IsInt, Min, IsOptional, IsObject, ValidateIf } from 'class-validator';
+import { IsString, IsInt, IsNumber, Min, Max, IsOptional, IsObject, IsIn, ValidateIf } from 'class-validator';
 
 /**
  * DTO for updating layout zone
@@ -10,23 +10,27 @@ export class UpdateZoneDto {
   @IsOptional()
   name?: string;
 
-  @IsInt()
+  @IsNumber()
   @Min(0)
+  @Max(100)
   @IsOptional()
   x?: number;
 
-  @IsInt()
+  @IsNumber()
   @Min(0)
+  @Max(100)
   @IsOptional()
   y?: number;
 
-  @IsInt()
-  @Min(1)
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
   @IsOptional()
   width?: number;
 
-  @IsInt()
-  @Min(1)
+  @IsNumber()
+  @Min(0.1)
+  @Max(100)
   @IsOptional()
   height?: number;
 
@@ -34,6 +38,16 @@ export class UpdateZoneDto {
   @Min(0)
   @IsOptional()
   zIndex?: number;
+
+  @IsString()
+  @IsIn(['rect', 'rounded', 'circle'])
+  @IsOptional()
+  shape?: string;
+
+  @IsInt()
+  @Min(0)
+  @IsOptional()
+  borderRadius?: number;
 
   @IsObject()
   @IsOptional()
