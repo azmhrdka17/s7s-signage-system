@@ -83,6 +83,7 @@ export default function LayoutEditorPage() {
     mode: 'empty' as 'empty' | 'playlist' | 'widget',
     playlistId: '',
     widgetType: '',
+    widgetConfig: {} as any,
   });
   const [error, setError] = useState('');
 
