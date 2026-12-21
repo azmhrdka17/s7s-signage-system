@@ -124,15 +124,5 @@ export class ScreenController {
   async deleteScreen(@Param('id') id: string, @CurrentUser() user: any) {
     await this.screenService.deleteScreen(id, user.tenantId);
   }
-
-  /**
-   * Get screen by signage code (PUBLIC endpoint for player)
-   * Returns screen with active layout and zones for rendering
-   */
-  @Get('code/:signageCode')
-  @Public()
-  async getScreenByCode(@Param('signageCode') signageCode: string) {
-    return this.screenService.getScreenByCode(signageCode);
-  }
 }
 

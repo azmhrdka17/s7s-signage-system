@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Param, Body } from '@nestjs/common';
 import { SignageService } from './signage.service';
+import { ScreenService } from '../screen/screen.service';
 import { SignageGateway } from '../websocket/signage.gateway';
 import { Public } from '../auth/decorators/public.decorator';
 
@@ -8,6 +9,7 @@ import { Public } from '../auth/decorators/public.decorator';
 export class SignageController {
   constructor(
     private signageService: SignageService,
+    private screenService: ScreenService,
     private signageGateway: SignageGateway,
   ) {}
 
@@ -40,5 +42,10 @@ export class SignageController {
       message: 'Content updated successfully',
       data: updated,
     };
+  }
+
+  @Get('screens/code/:signageCode')
+  async getScreenByCode(@Param('signageCode') signageCode: string) {
+    return this.signageService.getScreenByCode(signageCode);
   }
 }
