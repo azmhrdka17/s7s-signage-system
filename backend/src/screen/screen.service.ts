@@ -566,10 +566,10 @@ export class ScreenService {
             zones: screen.activeLayout.zones.map((zone) => ({
               id: zone.id,
               name: zone.name,
-              x: zone.xPercent,
-              y: zone.yPercent,
-              width: zone.widthPercent,
-              height: zone.heightPercent,
+              x: zone.x, // already in percentage 0-100
+              y: zone.y,
+              width: zone.width,
+              height: zone.height,
               zIndex: zone.zIndex,
               shape: zone.shape,
               borderRadius: zone.borderRadius,
