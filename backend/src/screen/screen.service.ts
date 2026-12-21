@@ -504,4 +504,99 @@ export class ScreenService {
       },
     });
   }
+
+  /**
+   * Get screen by signage code (PUBLIC endpoint for player)
+   * Returns screen with active layout and zones (including playlist items and media)
+   */
+  async getScreenByCode(signageCode: string): Promise<any> {
+    const screen = await this.prisma.screen.findFirst({
+      where: {
+        code: signageCode,
+      },
+      include: {
+        activeLayout: {
+          include: {
+            zones: {
+              include: {
+                playlist: {
+                  include: {
+                    items: {
+                      include: {
+                        mediaAsset: {
+                          include: {
+                            mediaType: true,
+                          },
+                        },
+                      },
+                      orderBy: {
+                        orderIndex: 'asc',
+                      },
+                    },
+                  },
+                },
+              },
+              orderBy: {
+                zIndex: 'asc',
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!screen) {
+      throw new NotFoundException(`Screen with code ${signageCode} not found`);
+    }
+
+    // Format response for player
+    return {
+      id: screen.id,
+      signageCode: screen.code,
+      name: screen.name,
+      location: screen.location,
+      description: screen.groupName,
+      isOnline: screen.status === 'online',
+      activeLayoutId: screen.activeLayoutId,
+      activeLayout: screen.activeLayout
+        ? {
+            id: screen.activeLayout.id,
+            name: screen.activeLayout.name,
+            status: screen.activeLayout.status,
+            zones: screen.activeLayout.zones.map((zone) => ({
+              id: zone.id,
+              name: zone.name,
+              x: zone.xPercent,
+              y: zone.yPercent,
+              width: zone.widthPercent,
+              height: zone.heightPercent,
+              zIndex: zone.zIndex,
+              shape: zone.shape,
+              borderRadius: zone.borderRadius,
+              widgetType: zone.widgetType,
+              widgetConfig: zone.widgetConfig,
+              playlistId: zone.playlistId,
+              playlist: zone.playlist
+                ? {
+                    id: zone.playlist.id,
+                    name: zone.playlist.name,
+                    items: zone.playlist.items.map((item) => ({
+                      id: item.id,
+                      order: item.orderIndex,
+                      duration: item.duration,
+                      media: {
+                        id: item.mediaAsset.id,
+                        name: item.mediaAsset.name,
+                        url: item.mediaAsset.url,
+                        type: item.mediaAsset.mediaType.mimeType,
+                        duration: item.mediaAsset.duration,
+                      },
+                    })),
+                  }
+                : null,
+            })),
+          }
+        : null,
+    };
+  }
 }

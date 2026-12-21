@@ -1,3 +1,58 @@
+// New Screen + Layout Types
+export interface MediaFile {
+  id: number;
+  name: string;
+  url: string;
+  type: string;
+  duration?: number;
+}
+
+export interface Playlist {
+  id: number;
+  name: string;
+  items: {
+    id: number;
+    order: number;
+    duration: number;
+    media: MediaFile;
+  }[];
+}
+
+export interface LayoutZone {
+  id: number;
+  name: string;
+  x: number; // percentage 0-100
+  y: number; // percentage 0-100
+  width: number; // percentage 0-100
+  height: number; // percentage 0-100
+  zIndex: number;
+  shape: 'rect' | 'rounded' | 'circle';
+  borderRadius: number;
+  widgetType: 'queue' | 'running_text' | 'schedule' | 'datetime' | null;
+  widgetConfig: any;
+  playlistId: number | null;
+  playlist?: Playlist;
+}
+
+export interface Layout {
+  id: number;
+  name: string;
+  status: 'draft' | 'published';
+  zones: LayoutZone[];
+}
+
+export interface Screen {
+  id: number;
+  signageCode: string;
+  name: string;
+  location: string;
+  description: string | null;
+  isOnline: boolean;
+  activeLayoutId: number | null;
+  activeLayout?: Layout;
+}
+
+// Queue data
 export interface QueueSlot {
   id: number;
   clientId: string;
@@ -7,6 +62,13 @@ export interface QueueSlot {
   updatedAt: string;
 }
 
+export interface QueueCallEvent {
+  slotNumber: number;
+  loketName: string;
+  currentNumber: string;
+}
+
+// Legacy types (kept for backward compatibility)
 export interface ScheduleRow {
   poli: string;
   dokter: string;
@@ -43,10 +105,4 @@ export interface SignageConfig {
     slideDuration?: number;
   };
   queueSlots: QueueSlot[];
-}
-
-export interface QueueCallEvent {
-  slotNumber: number;
-  loketName: string;
-  currentNumber: string;
 }

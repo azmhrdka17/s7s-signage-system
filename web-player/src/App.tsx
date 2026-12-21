@@ -1,48 +1,58 @@
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import SignagePlayer from './components/SignagePlayer';
-import { SignageConfig } from './types';
+import ScreenPlayer from './components/ScreenPlayer';
+import { Screen } from './types';
 
 // Read from environment variables or use defaults
 const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const API_URL = rawApiUrl.trim().replace(/\/+$/, '');
 
-// Support query parameter override: ?clientId=PRAMITHA-1
+// Support query parameter override: ?code=L08BY01
 const urlParams = new URLSearchParams(window.location.search);
-const CLIENT_ID = (urlParams.get('clientId') || import.meta.env.VITE_CLIENT_ID || 'PRAMITHA-1').trim();
+const SIGNAGE_CODE = (urlParams.get('code') || import.meta.env.VITE_SIGNAGE_CODE || '').trim();
 
 function App() {
-  const [config, setConfig] = useState<SignageConfig | null>(null);
+  const [screen, setScreen] = useState<Screen | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
-  const [lastQueueCall, setLastQueueCall] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [signageCode, setSignageCode] = useState(SIGNAGE_CODE);
+  const [inputCode, setInputCode] = useState('');
 
   useEffect(() => {
-    // Load initial config from API
-    fetch(`${API_URL}/api/signage/${CLIENT_ID}`)
+    if (!signageCode) return;
+
+    // Load screen data from API
+    fetch(`${API_URL}/api/signage/screens/code/${signageCode}`)
       .then(async (res) => {
         if (!res.ok) {
           const text = await res.text();
-          throw new Error(`HTTP ${res.status}: ${text.slice(0, 80)}`);
+          throw new Error(`HTTP ${res.status}: ${text.slice(0, 100)}`);
         }
         return res.json();
       })
       .then((result) => {
-        const nextConfig = result?.data ?? result;
-        setConfig(nextConfig);
-        localStorage.setItem('signage_config', JSON.stringify(nextConfig));
+        const screenData = result?.data ?? result;
+        setScreen(screenData);
+        setError(null);
+        localStorage.setItem('signage_code', signageCode);
+        localStorage.setItem('screen_data', JSON.stringify(screenData));
       })
       .catch((err) => {
-        console.error('Failed to load config:', err);
-        const cached = localStorage.getItem('signage_config');
+        console.error('Failed to load screen:', err);
+        setError(err.message);
+        
+        // Try to load from cache
+        const cached = localStorage.getItem('screen_data');
         if (cached) {
-          setConfig(JSON.parse(cached));
+          setScreen(JSON.parse(cached));
+          setError('Using cached data (offline)');
         }
       });
 
     // Setup WebSocket connection
     const socketInstance = io(API_URL, {
       transports: ['websocket', 'polling'],
-      query: { clientId: CLIENT_ID },
+      query: { signageCode },
     });
 
     setSocket(socketInstance);
@@ -59,92 +69,172 @@ function App() {
       console.log('❌ WebSocket disconnected');
     });
 
-    // Listen for refresh events
-    socketInstance.on(`refresh:${CLIENT_ID}`, (data) => {
-      console.log('📡 Received refresh event', data);
-      const nextConfig = data?.data ?? data;
-      setConfig(nextConfig);
-      localStorage.setItem('signage_config', JSON.stringify(nextConfig));
+    // Listen for layout update events
+    socketInstance.on(`layout:${signageCode}`, (data) => {
+      console.log('📡 Received layout update', data);
+      
+      // Reload screen data
+      fetch(`${API_URL}/api/signage/screens/code/${signageCode}`)
+        .then((res) => res.json())
+        .then((result) => {
+          const screenData = result?.data ?? result;
+          setScreen(screenData);
+          localStorage.setItem('screen_data', JSON.stringify(screenData));
+        })
+        .catch((err) => {
+          console.error('Failed to reload screen:', err);
+        });
     });
 
     // Listen for queue call events
-    socketInstance.on(`queue:${CLIENT_ID}`, (data) => {
+    socketInstance.on(`queue:${signageCode}`, (data) => {
       console.log('📡 Received queue call', data);
-      setLastQueueCall(data);
-
-      // Update config queueSlots immediately
-      setConfig((prevConfig) => {
-        if (!prevConfig) return prevConfig;
-
-        const updatedSlots = prevConfig.queueSlots.map((slot) => {
-          if (slot.slotNumber === data.slotNumber) {
-            return {
-              ...slot,
-              loketName: data.loketName,
-              currentNumber: data.currentNumber,
-            };
-          }
-          return slot;
-        });
-
-        // If slot doesn't exist, add it
-        const slotExists = updatedSlots.some((s) => s.slotNumber === data.slotNumber);
-        if (!slotExists) {
-          updatedSlots.push({
-            id: Date.now(), // temporary ID
-            clientId: CLIENT_ID,
-            slotNumber: data.slotNumber,
-            loketName: data.loketName,
-            currentNumber: data.currentNumber,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-          updatedSlots.sort((a, b) => a.slotNumber - b.slotNumber);
-        }
-
-        const newConfig = {
-          ...prevConfig,
-          queueSlots: updatedSlots,
-        };
-
-        // Update cache
-        localStorage.setItem('signage_config', JSON.stringify(newConfig));
-
-        return newConfig;
-      });
+      
+      // Forward to ScreenPlayer component via global handler
+      if ((window as any).__handleQueueCall) {
+        (window as any).__handleQueueCall(data);
+      }
     });
 
     return () => {
       socketInstance.disconnect();
     };
-  }, []);
+  }, [signageCode]);
 
-  if (!config) {
+  // Code input screen
+  if (!signageCode) {
     return (
       <div
         style={{
           display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          background: '#000',
+          color: '#fff',
+          gap: '24px',
+        }}
+      >
+        <div style={{ fontSize: '32px', fontWeight: 'bold' }}>
+          S7S Digital Signage
+        </div>
+        <div style={{ fontSize: '18px', opacity: 0.7 }}>
+          Enter Signage Code
+        </div>
+        <input
+          type="text"
+          placeholder="e.g. L08BY01"
+          value={inputCode}
+          onChange={(e) => setInputCode(e.target.value.toUpperCase())}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && inputCode.trim()) {
+              setSignageCode(inputCode.trim());
+            }
+          }}
+          style={{
+            padding: '12px 24px',
+            fontSize: '24px',
+            textAlign: 'center',
+            border: '2px solid #666',
+            borderRadius: '8px',
+            background: '#222',
+            color: '#fff',
+            width: '300px',
+            textTransform: 'uppercase',
+          }}
+          autoFocus
+        />
+        <button
+          onClick={() => {
+            if (inputCode.trim()) {
+              setSignageCode(inputCode.trim());
+            }
+          }}
+          style={{
+            padding: '12px 48px',
+            fontSize: '18px',
+            background: '#007bff',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+          }}
+        >
+          Connect
+        </button>
+      </div>
+    );
+  }
+
+  // Loading screen
+  if (!screen && !error) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
           justifyContent: 'center',
           alignItems: 'center',
           height: '100vh',
           background: '#000',
           color: '#fff',
           fontSize: '24px',
+          gap: '16px',
         }}
       >
-        Loading...
+        <div>Loading...</div>
+        <div style={{ fontSize: '16px', opacity: 0.7 }}>
+          Code: {signageCode}
+        </div>
       </div>
     );
   }
 
-  return (
-    <SignagePlayer
-      config={config}
-      lastQueueCall={lastQueueCall}
-      apiUrl={API_URL}
-      socket={socket}
-    />
-  );
+  // Error screen
+  if (error && !screen) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          background: '#000',
+          color: '#fff',
+          fontSize: '24px',
+          gap: '16px',
+        }}
+      >
+        <div style={{ color: '#ff4444' }}>❌ Error</div>
+        <div style={{ fontSize: '16px', opacity: 0.7, maxWidth: '600px', textAlign: 'center' }}>
+          {error}
+        </div>
+        <button
+          onClick={() => {
+            setSignageCode('');
+            setInputCode('');
+            setError(null);
+          }}
+          style={{
+            padding: '12px 24px',
+            fontSize: '16px',
+            background: '#666',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            marginTop: '16px',
+          }}
+        >
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
+  return <ScreenPlayer screen={screen!} apiUrl={API_URL} />;
 }
 
 export default App;
