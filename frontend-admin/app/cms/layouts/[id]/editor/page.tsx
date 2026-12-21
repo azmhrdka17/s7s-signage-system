@@ -605,23 +605,86 @@ export default function LayoutEditorPage() {
                 )}
 
                 {zoneForm.mode === 'widget' && (
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      Widget Type
-                    </label>
-                    <select
-                      value={zoneForm.widgetType}
-                      onChange={(e) => setZoneForm({ ...zoneForm, widgetType: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                    >
-                      <option value="">None</option>
-                      <option value="running_text">Running Text</option>
-                      <option value="datetime">Date & Time</option>
-                      <option value="queue_widget">Queue Display</option>
-                      <option value="weather">Weather</option>
-                      <option value="countdown">Countdown</option>
-                    </select>
-                  </div>
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        Widget Type
+                      </label>
+                      <select
+                        value={zoneForm.widgetType}
+                        onChange={(e) => setZoneForm({ ...zoneForm, widgetType: e.target.value })}
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                      >
+                        <option value="">None</option>
+                        <option value="running_text">Running Text</option>
+                        <option value="datetime">Date & Time</option>
+                        <option value="queue">Queue Box (Single)</option>
+                        <option value="queue_widget">Queue Display (Multiple)</option>
+                        <option value="weather">Weather</option>
+                        <option value="countdown">Countdown</option>
+                      </select>
+                    </div>
+
+                    {/* Widget Config Forms */}
+                    {zoneForm.widgetType === 'running_text' && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                          Text
+                        </label>
+                        <input
+                          type="text"
+                          value={(zoneForm.widgetConfig as any)?.text || ''}
+                          onChange={(e) => setZoneForm({
+                            ...zoneForm,
+                            widgetConfig: { text: e.target.value }
+                          })}
+                          placeholder="Enter running text..."
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {zoneForm.widgetType === 'queue' && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                          Slot Number
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="10"
+                          value={(zoneForm.widgetConfig as any)?.slotNumber || 1}
+                          onChange={(e) => setZoneForm({
+                            ...zoneForm,
+                            widgetConfig: { slotNumber: parseInt(e.target.value) || 1 }
+                          })}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                        />
+                      </div>
+                    )}
+
+                    {zoneForm.widgetType === 'queue_widget' && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                          Number of Slots
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="10"
+                          value={(zoneForm.widgetConfig as any)?.slots || 5}
+                          onChange={(e) => setZoneForm({
+                            ...zoneForm,
+                            widgetConfig: {
+                              ...(zoneForm.widgetConfig || {}),
+                              slots: parseInt(e.target.value) || 5
+                            }
+                          })}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
 
                 <div className="flex gap-3 pt-2">
