@@ -46,6 +46,6 @@ export class SignageController {
 
   @Get('screens/code/:signageCode')
   async getScreenByCode(@Param('signageCode') signageCode: string) {
-    return this.signageService.getScreenByCode(signageCode);
+    return this.screenService.getScreenByCode(signageCode);
   }
 }

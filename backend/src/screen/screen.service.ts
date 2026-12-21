@@ -583,13 +583,13 @@ export class ScreenService {
                     items: zone.playlist.items.map((item) => ({
                       id: item.id,
                       order: item.orderIndex,
-                      duration: item.duration,
+                      duration: item.durationSec,
                       media: {
                         id: item.mediaAsset.id,
-                        name: item.mediaAsset.name,
+                        name: item.mediaAsset.title,
                         url: item.mediaAsset.url,
-                        type: item.mediaAsset.mediaType.mimeType,
-                        duration: item.mediaAsset.duration,
+                        type: item.mediaAsset.mimetype,
+                        duration: item.mediaAsset.durationSec,
                       },
                     })),
                   }
