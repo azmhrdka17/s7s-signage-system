@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Inject, forwardRef } from '@nestjs/common';
 import { SignageService } from './signage.service';
 import { ScreenService } from '../screen/screen.service';
 import { SignageGateway } from '../websocket/signage.gateway';
@@ -9,6 +9,7 @@ import { Public } from '../auth/decorators/public.decorator';
 export class SignageController {
   constructor(
     private signageService: SignageService,
+    @Inject(forwardRef(() => ScreenService))
     private screenService: ScreenService,
     private signageGateway: SignageGateway,
   ) {}
