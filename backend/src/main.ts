@@ -22,7 +22,7 @@ async function bootstrap() {
 
   app.use(
     helmet({
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      crossOriginResourcePolicy: false, // Disable CORP untuk allow images dari cross-origin
     }),
   );
 
