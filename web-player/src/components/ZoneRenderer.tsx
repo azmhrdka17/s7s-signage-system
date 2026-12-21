@@ -42,8 +42,44 @@ function ZoneRenderer({ zone, apiUrl, queueSlots = [], highlightedSlot }: Props)
   // Widget Rendering
   if (zone.widgetType) {
     switch (zone.widgetType) {
-      case 'queue': {
-        // Extract slot number from widget config or use zone order
+      case 'queue':
+      case 'queue_widget': { 
+        // queue_widget with multiple slots vs single queue
+        if (zone.widgetType === 'queue_widget' && zone.widgetConfig?.slots) {
+          // Render multiple queue boxes in grid
+          const slots = zone.widgetConfig.slots || 5;
+          const queueBoxes = [];
+          
+          for (let i = 1; i <= slots; i++) {
+            const slot = queueSlots.find((s) => s.slotNumber === i);
+            const boxHeight = position.h / slots;
+            const boxPosition = {
+              x: position.x,
+              y: position.y + (boxHeight * (i - 1)),
+              w: position.w,
+              h: boxHeight,
+            };
+            
+            queueBoxes.push(
+              <QueueBox
+                key={i}
+                slotNumber={i}
+                loketName={slot?.loketName || `Loket ${i}`}
+                currentNumber={slot?.currentNumber || '-'}
+                position={boxPosition}
+                isHighlighted={highlightedSlot === i}
+              />
+            );
+          }
+          
+          return (
+            <div key={zone.id} style={style}>
+              {queueBoxes}
+            </div>
+          );
+        }
+        
+        // Single queue box
         const slotNumber = zone.widgetConfig?.slotNumber || 1;
         const slot = queueSlots.find((s) => s.slotNumber === slotNumber);
         
