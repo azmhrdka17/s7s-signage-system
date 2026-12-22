@@ -624,8 +624,7 @@ export default function LayoutEditorPage() {
                         <option value="">None</option>
                         <option value="running_text">Running Text</option>
                         <option value="datetime">Date & Time</option>
-                        <option value="queue">Queue Box (Single)</option>
-                        <option value="queue_widget">Queue Display (Multiple)</option>
+                        <option value="queue_widget">Queue Display</option>
                         <option value="weather">Weather</option>
                         <option value="countdown">Countdown</option>
                       </select>
@@ -650,25 +649,6 @@ export default function LayoutEditorPage() {
                       </div>
                     )}
 
-                    {zoneForm.widgetType === 'queue' && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">
-                          Slot Number
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          max="10"
-                          value={(zoneForm.widgetConfig as any)?.slotNumber || 1}
-                          onChange={(e) => setZoneForm({
-                            ...zoneForm,
-                            widgetConfig: { slotNumber: parseInt(e.target.value) || 1 }
-                          })}
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
-                        />
-                      </div>
-                    )}
-
                     {zoneForm.widgetType === 'queue_widget' && (
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">
@@ -682,7 +662,6 @@ export default function LayoutEditorPage() {
                           onChange={(e) => setZoneForm({
                             ...zoneForm,
                             widgetConfig: {
-                              ...(zoneForm.widgetConfig || {}),
                               slots: parseInt(e.target.value) || 5
                             }
                           })}
