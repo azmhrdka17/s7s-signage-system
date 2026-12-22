@@ -99,26 +99,20 @@ function ZoneRenderer({ zone, apiUrl, queueSlots = [], highlightedSlot }: Props)
       case 'running_text': {
         const text = zone.widgetConfig?.text || 'Selamat Datang';
         return (
-          <div key={zone.id} style={style}>
-            <RunningText text={text} position={position} />
-          </div>
+          <RunningText key={zone.id} text={text} position={position} style={style} />
         );
       }
 
       case 'datetime': {
         return (
-          <div key={zone.id} style={style}>
-            <DateTime position={position} />
-          </div>
+          <DateTime key={zone.id} position={position} style={style} />
         );
       }
 
       case 'schedule': {
         const scheduleData = zone.widgetConfig?.scheduleData || [];
         return (
-          <div key={zone.id} style={style}>
-            <ScheduleTable scheduleData={scheduleData} position={position} />
-          </div>
+          <ScheduleTable key={zone.id} scheduleData={scheduleData} position={position} style={style} />
         );
       }
 
