@@ -53,9 +53,10 @@ function ZoneRenderer({ zone, apiUrl, queueSlots = [], highlightedSlot }: Props)
           for (let i = 1; i <= slots; i++) {
             const slot = queueSlots.find((s) => s.slotNumber === i);
             const boxHeight = position.h / slots;
+            // For nested boxes, use RELATIVE positioning (0,0 is parent container's top-left)
             const boxPosition = {
-              x: position.x,
-              y: position.y + (boxHeight * (i - 1)),
+              x: 0,  // Relative to parent container, not viewport
+              y: (boxHeight * (i - 1)),  // Stack vertically within parent
               w: position.w,
               h: boxHeight,
             };
@@ -79,20 +80,19 @@ function ZoneRenderer({ zone, apiUrl, queueSlots = [], highlightedSlot }: Props)
           );
         }
         
-        // Single queue box
+        // Single queue box - use absolute positioning directly
         const slotNumber = zone.widgetConfig?.slotNumber || 1;
         const slot = queueSlots.find((s) => s.slotNumber === slotNumber);
         
         return (
-          <div key={zone.id} style={style}>
-            <QueueBox
-              slotNumber={slotNumber}
-              loketName={slot?.loketName || `Loket ${slotNumber}`}
-              currentNumber={slot?.currentNumber || '-'}
-              position={position}
-              isHighlighted={highlightedSlot === slotNumber}
-            />
-          </div>
+          <QueueBox
+            key={zone.id}
+            slotNumber={slotNumber}
+            loketName={slot?.loketName || `Loket ${slotNumber}`}
+            currentNumber={slot?.currentNumber || '-'}
+            position={position}
+            isHighlighted={highlightedSlot === slotNumber}
+          />
         );
       }
 
